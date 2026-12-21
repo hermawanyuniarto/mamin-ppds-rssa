@@ -7,7 +7,7 @@
   <script src="https://cdn.tailwindcss.com/3.4.17"></script>
   <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
   <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
-  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
@@ -2261,138 +2261,169 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
     }
 
     function exportPDF() {
-      if (typeof html2pdf === 'undefined') {
-        showToast('Library PDF belum selesai dimuat. Coba lagi sebentar.', 'error');
+      const jsPDFClass = (window.jspdf && window.jspdf.jsPDF) || window.jsPDF;
+      if (!jsPDFClass) {
+        showToast('Library PDF (jsPDF) belum selesai dimuat. Coba lagi sebentar.', 'error');
         return;
       }
+
       const period = getPeriodKey();
       const days = getDaysInMonth();
       const pData = ensurePeriod(period);
 
-      // Fixed column widths summing strictly inside A4 Landscape (285mm usable width)
-      const colNoW = 28;
-      const colRuangW = 192;
-      const colTotalW = 46;
-      const tableTotalW = 1010;
-      const dayColW = ((tableTotalW - colNoW - colRuangW - colTotalW) / days).toFixed(2);
+      // A4 Landscape: 297 x 210 mm
+      const doc = new jsPDFClass({ orientation: 'landscape', unit: 'mm', format: 'a4' });
+      const pageW = 297;
+      const marginL = 10;
+      const marginR = 10;
+      const usableW = pageW - marginL - marginR; // 277 mm exact
 
+      // Column widths summing EXACTLY to 277 mm
+      const colNo = 8;
+      const colRuang = 54;
+      const colTotal = 15;
+      const dayW = (usableW - colNo - colRuang - colTotal) / days; // ~6.45 mm for 31 days
+
+      // Use Helvetica (native PDF sans-serif metric-equivalent to Arial)
+      doc.setFont('helvetica', 'bold');
+      doc.setTextColor(0, 0, 0);
+
+      // Title block centered cleanly across full page width
+      doc.setFontSize(11);
+      doc.text('DAFTAR PERMINTAAN MAKAN PPDS', pageW / 2, 13, { align: 'center' });
+      doc.setFontSize(10);
+      doc.text('RSUD. Dr. SAIFUL ANWAR PROV. JATIM', pageW / 2, 18, { align: 'center' });
+      doc.text(`BULAN ${MONTH_NAMES[state.month].toUpperCase()} ${state.year}`, pageW / 2, 23, { align: 'center' });
+
+      // Table geometry
+      let y = 28;
+      const hRow1 = 5.5;
+      const hRow2 = 5;
+      const hRow3 = 4.5;
+      const hHeader = hRow1 + hRow2 + hRow3; // 15 mm
+      const rowH = 6.2;
+
+      doc.setDrawColor(0, 0, 0);
+      doc.setLineWidth(0.25);
+
+      // Helper to draw a bordered cell with centered/left text
+      function cell(x, cy, w, h, text, opts = {}) {
+        if (opts.fill) {
+          doc.setFillColor(opts.fill[0], opts.fill[1], opts.fill[2]);
+          doc.rect(x, cy, w, h, 'FD');
+        } else {
+          doc.rect(x, cy, w, h, 'S');
+        }
+        if (text === '' || text === null || text === undefined) return;
+        const str = String(text);
+        doc.setFont('helvetica', opts.bold ? 'bold' : 'normal');
+        doc.setFontSize(opts.size || 7.2);
+        const midY = cy + h / 2 + (opts.size || 7.2) * 0.125;
+        if (opts.align === 'left') {
+          doc.text(str, x + (opts.padX || 1.5), midY, { maxWidth: w - (opts.padX || 1.5) * 2 });
+        } else if (opts.align === 'right') {
+          doc.text(str, x + w - (opts.padX || 1.5), midY, { align: 'right' });
+        } else {
+          doc.text(str, x + w / 2, midY, { align: 'center' });
+        }
+      }
+
+      const headerFill = [241, 245, 249];
+      const totalFill = [248, 250, 252];
+
+      // HEADER
+      let x = marginL;
+      cell(x, y, colNo, hHeader, 'NO', { bold: true, size: 7.5, fill: headerFill });
+      x += colNo;
+      cell(x, y, colRuang, hHeader, 'RUANG', { bold: true, size: 7.5, fill: headerFill });
+      x += colRuang;
+
+      const xDaysStart = x;
+      const daysTotalW = dayW * days;
+      cell(x, y, daysTotalW, hRow1, 'TANGGAL', { bold: true, size: 7.5, fill: headerFill });
+
+      for (let d = 1; d <= days; d++) {
+        const dx = xDaysStart + (d - 1) * dayW;
+        cell(dx, y + hRow1, dayW, hRow2, String(d), { bold: true, size: 6.5, fill: headerFill });
+        cell(dx, y + hRow1 + hRow2, dayW, hRow3, 'M', { bold: true, size: 6, fill: headerFill });
+      }
+      x += daysTotalW;
+      cell(x, y, colTotal, hHeader, 'TOTAL', { bold: true, size: 7.5, fill: headerFill });
+
+      // BODY ROWS (17 PRODI)
+      y += hHeader;
       const colTotals = Array(days).fill(0);
       let grandTotal = 0;
 
-      const dayNums = Array.from({ length: days }, (_, i) =>
-        `<th style="width:${dayColW}px;font-size:8px;font-weight:bold;padding:3px 0;text-align:center;border:1px solid #000;background:#f8fafc;">${i + 1}</th>`
-      ).join('');
-      const dayMs = Array.from({ length: days }, () =>
-        `<th style="width:${dayColW}px;font-size:7px;font-weight:bold;padding:2px 0;text-align:center;border:1px solid #000;background:#f8fafc;">M</th>`
-      ).join('');
+      PRODI_LIST.forEach((p, idx) => {
+        let rx = marginL;
+        cell(rx, y, colNo, rowH, String(p.id), { bold: false, size: 7 });
+        rx += colNo;
+        cell(rx, y, colRuang, rowH, p.name, { bold: true, size: 6.8, align: 'left', padX: 1.8 });
+        rx += colRuang;
 
-      const bodyRows = PRODI_LIST.map(p => {
-        let sum = 0;
-        const tds = Array.from({ length: days }, (_, i) => {
-          const v = Number(pData[p.id].counts[i + 1] || 0);
-          sum += v;
-          colTotals[i] += v;
-          return `<td style="text-align:center;font-size:8px;padding:4px 0;border:1px solid #000;">${v > 0 ? v : ''}</td>`;
-        }).join('');
-        grandTotal += sum;
-        return `<tr style="page-break-inside:avoid;break-inside:avoid;">
-          <td style="text-align:center;font-size:8px;padding:4px 2px;border:1px solid #000;">${p.id}</td>
-          <td style="font-size:8px;font-weight:bold;padding:4px 5px;border:1px solid #000;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;">${escapeHtml(p.name)}</td>
-          ${tds}
-          <td style="text-align:center;font-size:8px;font-weight:bold;padding:4px 2px;border:1px solid #000;">${sum}</td>
-        </tr>`;
-      }).join('');
-
-      const totalTds = colTotals.map(t =>
-        `<td style="text-align:center;font-size:8px;font-weight:bold;padding:4px 0;border:1px solid #000;background:#f8fafc;">${t}</td>`
-      ).join('');
-
-      const host = document.getElementById('pdfRenderHost');
-      host.classList.remove('hidden');
-      host.classList.add('flex');
-      host.innerHTML = `<div style="background:#fff;box-shadow:0 20px 50px rgba(0,0,0,0.25);border-radius:6px;padding:0;margin:auto;">
-        <div id="pdfDocContent" class="pdf-template" style="width:${tableTotalW}px;padding:12px 10px 8px 10px;box-sizing:content-box;background:#fff;color:#000;font-family:Arial,Helvetica,sans-serif;">
-          <div style="text-align:center;margin-bottom:12px;line-height:1.35;">
-            <div style="font-size:13px;font-weight:bold;letter-spacing:0.2px;">DAFTAR PERMINTAAN MAKAN PPDS</div>
-            <div style="font-size:12px;font-weight:bold;">RSUD. Dr. SAIFUL ANWAR PROV. JATIM</div>
-            <div style="font-size:12px;font-weight:bold;">BULAN ${MONTH_NAMES[state.month].toUpperCase()} ${state.year}</div>
-          </div>
-          <table style="width:${tableTotalW}px;border-collapse:collapse;table-layout:fixed;border:1.5px solid #000;">
-            <thead>
-              <tr>
-                <th rowspan="3" style="width:${colNoW}px;font-size:8px;font-weight:bold;padding:3px 2px;text-align:center;border:1px solid #000;background:#f8fafc;">NO</th>
-                <th rowspan="3" style="width:${colRuangW}px;font-size:8px;font-weight:bold;padding:3px 6px;text-align:center;border:1px solid #000;background:#f8fafc;">RUANG</th>
-                <th colspan="${days}" style="font-size:8.5px;font-weight:bold;padding:3px;text-align:center;border:1px solid #000;background:#f8fafc;">TANGGAL</th>
-                <th rowspan="3" style="width:${colTotalW}px;font-size:8px;font-weight:bold;padding:3px 2px;text-align:center;border:1px solid #000;background:#f8fafc;">TOTAL</th>
-              </tr>
-              <tr>${dayNums}</tr>
-              <tr>${dayMs}</tr>
-            </thead>
-            <tbody>
-              ${bodyRows}
-              <tr style="page-break-inside:avoid;break-inside:avoid;">
-                <td colspan="2" style="text-align:right;font-size:8.5px;font-weight:bold;padding:4px 6px;border:1px solid #000;background:#f8fafc;">JUMLAH :</td>
-                ${totalTds}
-                <td style="text-align:center;font-size:8.5px;font-weight:bold;padding:4px 2px;border:1px solid #000;background:#f8fafc;">${grandTotal}</td>
-              </tr>
-              <tr style="page-break-inside:avoid;break-inside:avoid;">
-                <td colspan="2" style="text-align:right;font-size:8.5px;font-weight:bold;padding:4px 6px;border:1px solid #000;background:#f8fafc;">JUMLAH PERTANGGAL</td>
-                <td colspan="${days}" style="text-align:center;font-size:9px;font-weight:bold;padding:4px;border:1px solid #000;">${grandTotal}</td>
-                <td style="border:1px solid #000;background:#f8fafc;"></td>
-              </tr>
-            </tbody>
-          </table>
-          <div class="signer-block" style="display:flex;justify-content:flex-end;margin-top:26px;padding-right:55px;page-break-inside:avoid;break-inside:avoid;">
-            <div style="text-align:center;font-size:10px;line-height:1.4;min-width:260px;">
-              <div>${escapeHtml(state.signer.jabatan)}</div>
-              <div style="height:56px;"></div>
-              <div style="font-weight:bold;text-decoration:underline;">${escapeHtml(state.signer.nama)}</div>
-              <div>${escapeHtml(state.signer.pangkat)}</div>
-              <div>${escapeHtml(state.signer.nip)}</div>
-            </div>
-          </div>
-        </div>
-      </div>`;
-
-      const el = document.getElementById('pdfDocContent');
-      showToast('Menyiapkan dokumen PDF A4 Landscape...', 'info');
-
-      // Wait one animation frame so browser finishes layout before html2canvas snapshot
-      requestAnimationFrame(() => {
-        setTimeout(() => {
-          html2pdf()
-            .set({
-              margin: [7, 6, 7, 6],
-              filename: `MAMIN_PPDS_RSSA_${MONTH_NAMES[state.month]}_${state.year}.pdf`,
-              image: { type: 'jpeg', quality: 0.98 },
-              html2canvas: {
-                scale: 2,
-                useCORS: true,
-                scrollX: 0,
-                scrollY: 0,
-                backgroundColor: '#ffffff',
-                width: tableTotalW + 20,
-                windowWidth: tableTotalW + 60,
-              },
-              jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
-              pagebreak: { mode: ['avoid-all', 'css'] },
-            })
-            .from(el)
-            .save()
-            .then(() => {
-              host.innerHTML = '';
-              host.classList.add('hidden');
-              host.classList.remove('flex');
-              showToast('PDF A4 Landscape rapi berhasil diunduh!');
-            })
-            .catch(() => {
-              host.innerHTML = '';
-              host.classList.add('hidden');
-              host.classList.remove('flex');
-              showToast('Gagal mengekspor PDF', 'error');
-            });
-        }, 80);
+        let rowSum = 0;
+        for (let d = 1; d <= days; d++) {
+          const v = Number(pData[p.id].counts[d] || 0);
+          rowSum += v;
+          colTotals[d - 1] += v;
+          cell(rx, y, dayW, rowH, v > 0 ? String(v) : '', { bold: false, size: 6.8 });
+          rx += dayW;
+        }
+        grandTotal += rowSum;
+        cell(rx, y, colTotal, rowH, String(rowSum), { bold: true, size: 7.2 });
+        y += rowH;
       });
+
+      // ROW: JUMLAH :
+      let fx = marginL;
+      cell(fx, y, colNo + colRuang, rowH, 'JUMLAH :', { bold: true, size: 7.2, align: 'right', padX: 2, fill: totalFill });
+      fx += colNo + colRuang;
+      for (let d = 1; d <= days; d++) {
+        cell(fx, y, dayW, rowH, String(colTotals[d - 1]), { bold: true, size: 6.5, fill: totalFill });
+        fx += dayW;
+      }
+      cell(fx, y, colTotal, rowH, String(grandTotal), { bold: true, size: 7.2, fill: totalFill });
+      y += rowH;
+
+      // ROW: JUMLAH PERTANGGAL
+      fx = marginL;
+      cell(fx, y, colNo + colRuang, rowH, 'JUMLAH PERTANGGAL', { bold: true, size: 7.2, align: 'right', padX: 2, fill: totalFill });
+      fx += colNo + colRuang;
+      cell(fx, y, daysTotalW, rowH, String(grandTotal), { bold: true, size: 7.8 });
+      fx += daysTotalW;
+      cell(fx, y, colTotal, rowH, '', { fill: totalFill });
+      y += rowH;
+
+      // Outer crisp border around the whole table
+      doc.setLineWidth(0.45);
+      doc.rect(marginL, 28, usableW, y - 28, 'S');
+      doc.setLineWidth(0.25);
+
+      // SIGNER BLOCK (Right side, matching DRAFT MAMIN PPDS.pdf)
+      const signCenterX = pageW - marginR - 45;
+      let sy = Math.min(y + 11, 173);
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(state.signer.jabatan || '', signCenterX, sy, { align: 'center' });
+
+      sy += 19;
+      doc.setFont('helvetica', 'bold');
+      doc.setFontSize(8.5);
+      const signerName = state.signer.nama || '';
+      doc.text(signerName, signCenterX, sy, { align: 'center' });
+      // Underline signer name
+      const nameW = doc.getTextWidth(signerName);
+      doc.setLineWidth(0.28);
+      doc.line(signCenterX - nameW / 2, sy + 0.8, signCenterX + nameW / 2, sy + 0.8);
+
+      doc.setFont('helvetica', 'normal');
+      doc.setFontSize(8.5);
+      doc.text(state.signer.pangkat || '', signCenterX, sy + 4.2, { align: 'center' });
+      doc.text(state.signer.nip || '', signCenterX, sy + 8.4, { align: 'center' });
+
+      doc.save(`MAMIN_PPDS_RSSA_${MONTH_NAMES[state.month]}_${state.year}.pdf`);
+      showToast('PDF A4 Landscape vektor rapi berhasil diunduh!');
     }
 
     // =========================================================================
