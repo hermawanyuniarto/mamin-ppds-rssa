@@ -52,6 +52,11 @@
     .pdf-template tr, .pdf-template .signer-block { page-break-inside: avoid; break-inside: avoid; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
     .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+    @keyframes slideUpPop {
+      0% { opacity: 0; transform: translateY(20px) scale(0.96); }
+      100% { opacity: 1; transform: translateY(0) scale(1); }
+    }
+    .animate-pop-in { animation: slideUpPop 0.35s cubic-bezier(0.16, 1, 0.3, 1); }
   </style>
 </head>
 <body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
@@ -226,6 +231,10 @@
           <div class="flex items-center gap-1.5 py-1.5 shrink-0">
             <button id="btnToggleLockPeriod" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap">
               <i data-lucide="unlock" class="w-3.5 h-3.5"></i> <span id="lockPeriodLabel">Buka</span>
+            </button>
+            <button id="btnToggleAutoSync" title="Auto-Sync tiap 20 detik (Klik untuk Aktif/Nonaktif)" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition whitespace-nowrap">
+              <span id="autoSyncDot" class="w-2 h-2 rounded-full bg-emerald-500 animate-pulse"></span>
+              <span id="autoSyncLabel">Live 20d</span>
             </button>
             <button id="btnRefreshCloud" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
               <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync
@@ -695,6 +704,9 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
   <!-- HIDDEN PDF RENDER CONTAINER -->
   <div id="pdfRenderHost" class="hidden fixed inset-0 z-[70] bg-slate-900/40 backdrop-blur-[1px] items-center justify-center overflow-auto p-4" aria-hidden="true"></div>
 
+  <!-- RICH PRODI UPDATE NOTIFICATION -->
+  <div id="prodiNotifyContainer" class="fixed bottom-16 right-4 z-[61] flex flex-col gap-2.5 max-w-sm w-[calc(100vw-2rem)] pointer-events-none"></div>
+
   <!-- TOAST NOTIFICATION -->
   <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
 
@@ -810,6 +822,10 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
     let chartProdiInstance = null;
     let chartDailyInstance = null;
     let prodiDraftCounts = {};
+    let autoSyncEnabled = true;
+    let autoSyncTimer = null;
+    let seenLogIds = new Set();
+    let hasInitializedSeenLogs = false;
 
     // =========================================================================
     // STORAGE HELPERS
@@ -1023,7 +1039,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
       return headers;
     }
 
-    async function cloudFetchAll(period) {
+    async function cloudFetchAll(period, silent = false) {
       if (!isCloudEnabled()) return false;
       try {
         const base = supabaseCfg.url.replace(/\/+$/, '');
@@ -1047,10 +1063,11 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
             updatedAt: row.updated_at || '',
           };
         });
+        let newlyArrivedProdiLogs = [];
         if (resLogs.ok) {
           const logs = await resLogs.json();
-          state.logs = logs.map(l => ({
-            id: l.id,
+          const mappedLogs = logs.map(l => ({
+            id: String(l.id),
             period: l.period,
             prodiId: l.prodi_id,
             prodiName: l.prodi_name,
@@ -1062,6 +1079,16 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
             note: l.note,
             createdAt: l.created_at,
           }));
+          if (hasInitializedSeenLogs) {
+            newlyArrivedProdiLogs = mappedLogs.filter(l => l.role === 'Prodi' && !seenLogIds.has(l.id));
+          }
+          mappedLogs.forEach(l => seenLogIds.add(l.id));
+          hasInitializedSeenLogs = true;
+          state.logs = mappedLogs;
+          if (newlyArrivedProdiLogs.length > 0 && state.authMode === 'admin') {
+            state.unreadLogs += newlyArrivedProdiLogs.length;
+            showProdiUpdateNotification(newlyArrivedProdiLogs);
+          }
         }
         if (resAccess.ok) {
           const rows = await resAccess.json();
@@ -1092,7 +1119,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         updateCloudUI();
         return true;
       } catch (err) {
-        showToast('Gagal sinkronisasi Supabase: ' + err.message, 'error');
+        if (!silent) showToast('Gagal sinkronisasi Supabase: ' + err.message, 'error');
         return false;
       }
     }
@@ -1184,6 +1211,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         modalBadge.textContent = 'Terhubung ke Supabase';
         modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
         refreshBtn.classList.remove('hidden');
+        document.getElementById('btnToggleAutoSync').classList.toggle('hidden', state.authMode !== 'admin');
         banner.classList.add('hidden');
       } else {
         badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lokal / Demo';
@@ -1191,6 +1219,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         modalBadge.textContent = 'Belum Terhubung';
         modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
         refreshBtn.classList.add('hidden');
+        document.getElementById('btnToggleAutoSync').classList.add('hidden');
         banner.classList.toggle('hidden', state.authMode !== 'admin' || state.activeView !== 'admin');
       }
     }
@@ -1214,6 +1243,136 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         el.style.transition = 'opacity 0.25s';
         setTimeout(() => el.remove(), 260);
       }, 3200);
+    }
+
+    function playGentleChime() {
+      try {
+        const AudioCtx = window.AudioContext || window.webkitAudioContext;
+        if (!AudioCtx) return;
+        const ctx = new AudioCtx();
+        const now = ctx.currentTime;
+        [587.33, 880].forEach((freq, i) => {
+          const osc = ctx.createOscillator();
+          const gain = ctx.createGain();
+          osc.type = 'sine';
+          osc.frequency.setValueAtTime(freq, now + i * 0.14);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.14);
+          gain.gain.exponentialRampToValueAtTime(0.11, now + i * 0.14 + 0.02);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.14 + 0.45);
+          osc.connect(gain);
+          gain.connect(ctx.destination);
+          osc.start(now + i * 0.14);
+          osc.stop(now + i * 0.14 + 0.46);
+        });
+      } catch (e) {}
+    }
+
+    function showProdiUpdateNotification(newLogs) {
+      playGentleChime();
+      const container = document.getElementById('prodiNotifyContainer');
+      if (!container) return;
+      const latest = newLogs[0];
+      const extraCount = newLogs.length > 1 ? ` (+${newLogs.length - 1} lainnya)` : '';
+      const deltaText = latest.delta > 0 ? `+${latest.delta}` : (latest.delta < 0 ? `${latest.delta}` : '0');
+      const deltaCls = latest.delta > 0
+        ? 'bg-emerald-100 text-emerald-800 border-emerald-200'
+        : (latest.delta < 0 ? 'bg-rose-100 text-rose-800 border-rose-200' : 'bg-slate-100 text-slate-700 border-slate-200');
+
+      const card = document.createElement('div');
+      card.className = 'pointer-events-auto animate-pop-in rounded-2xl bg-white border-l-4 border-l-emerald-500 border border-emerald-200 shadow-2xl p-3.5 text-slate-800';
+      card.innerHTML = `
+        <div class="flex items-start gap-3">
+          <div class="w-10 h-10 rounded-xl bg-gradient-to-br from-emerald-500 to-brand-600 text-white flex items-center justify-center shrink-0 shadow-sm">
+            <i data-lucide="bell-ring" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-start justify-between gap-2">
+              <div class="flex items-center gap-1.5 flex-wrap">
+                <span class="text-[10px] font-extrabold uppercase tracking-wider text-emerald-700">Update Baru Prodi${escapeHtml(extraCount)}</span>
+                <span class="px-1.5 py-0.2 rounded-full text-[10px] font-bold border ${deltaCls}">${deltaText} porsi</span>
+              </div>
+              <button type="button" data-close-notify class="text-slate-400 hover:text-slate-700 p-0.5 -mt-0.5 -mr-1">
+                <i data-lucide="x" class="w-4 h-4"></i>
+              </button>
+            </div>
+            <p class="text-xs font-extrabold text-slate-900 mt-0.5 truncate">${escapeHtml(latest.prodiName)}</p>
+            <p class="text-[11px] text-slate-600 mt-0.5 line-clamp-2">${escapeHtml(latest.summary)} — oleh <strong>${escapeHtml(latest.actor)}</strong></p>
+            <div class="flex items-center justify-between gap-2 mt-2.5 pt-2 border-t border-slate-100">
+              <span class="text-[10px] text-slate-400">Total: <strong class="text-slate-700">${latest.totalAfter} porsi</strong></span>
+              <button type="button" data-open-log class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-700 text-white text-[11px] font-bold transition shadow-sm">
+                Lihat Riwayat <i data-lucide="arrow-right" class="w-3 h-3"></i>
+              </button>
+            </div>
+          </div>
+        </div>
+      `;
+
+      const dismiss = () => {
+        card.style.opacity = '0';
+        card.style.transform = 'translateY(10px)';
+        card.style.transition = 'all 0.25s ease';
+        setTimeout(() => card.remove(), 260);
+      };
+      card.querySelector('[data-close-notify]').addEventListener('click', dismiss);
+      card.querySelector('[data-open-log]').addEventListener('click', () => {
+        state.activeView = 'admin';
+        state.activeTab = 'log';
+        state.unreadLogs = 0;
+        saveLocalState();
+        renderAll();
+        dismiss();
+      });
+
+      container.appendChild(card);
+      if (window.lucide) lucide.createIcons();
+      setTimeout(dismiss, 10000);
+    }
+
+    function updateAutoSyncButton() {
+      const btn = document.getElementById('btnToggleAutoSync');
+      const dot = document.getElementById('autoSyncDot');
+      const lbl = document.getElementById('autoSyncLabel');
+      if (!btn || !dot || !lbl) return;
+      if (autoSyncEnabled) {
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition whitespace-nowrap';
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-500 animate-pulse';
+        lbl.textContent = 'Live 20d';
+      } else {
+        btn.className = 'inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-slate-100 border border-slate-200 text-slate-500 hover:bg-slate-200 transition whitespace-nowrap';
+        dot.className = 'w-2 h-2 rounded-full bg-slate-400';
+        lbl.textContent = 'Live Off';
+      }
+      if (!isCloudEnabled() || state.authMode !== 'admin') btn.classList.add('hidden');
+    }
+
+    function startAutoSyncLoop() {
+      if (autoSyncTimer) {
+        clearInterval(autoSyncTimer);
+        autoSyncTimer = null;
+      }
+      autoSyncTimer = setInterval(async () => {
+        if (!autoSyncEnabled || !isCloudEnabled()) return;
+        if (state.authMode !== 'admin' || !state.adminAuthenticated || state.activeView !== 'admin') return;
+        if (document.visibilityState !== 'visible') return;
+        const ok = await cloudFetchAll(getPeriodKey(), true);
+        if (!ok) return;
+        // Do not yank focus if admin is actively typing in a table cell
+        const activeEl = document.activeElement;
+        const isTypingCell = activeEl && activeEl.classList && activeEl.classList.contains('cell-input');
+        renderKPIs();
+        const badge = document.getElementById('unreadLogBadge');
+        if (badge) {
+          if (state.unreadLogs > 0) {
+            badge.textContent = state.unreadLogs > 99 ? '99+' : String(state.unreadLogs);
+            badge.classList.remove('hidden');
+          } else {
+            badge.classList.add('hidden');
+          }
+        }
+        if (!isTypingCell) {
+          renderActiveTab();
+        }
+      }, 20000);
     }
 
     function copyText(text, successMsg = 'Tersalin ke clipboard!') {
@@ -2292,6 +2451,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         state.activeView = 'admin';
         document.getElementById('adminLoginPassword').value = '';
         renderAll();
+        updateAutoSyncButton();
         showToast('Berhasil masuk sebagai Super Admin.');
       } else {
         err.textContent = 'Password Super Admin salah. Silakan coba lagi.';
@@ -2462,6 +2622,11 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
       // Exports & Sync
       document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
       document.getElementById('btnExportPDF').addEventListener('click', exportPDF);
+      document.getElementById('btnToggleAutoSync').addEventListener('click', () => {
+        autoSyncEnabled = !autoSyncEnabled;
+        updateAutoSyncButton();
+        showToast(autoSyncEnabled ? 'Auto-sync setiap 20 detik diaktifkan.' : 'Auto-sync dijeda.', 'info');
+      });
       document.getElementById('btnRefreshCloud').addEventListener('click', async () => {
         const ok = await cloudFetchAll(getPeriodKey());
         if (ok) { renderAll(); showToast('Data berhasil disinkronkan dari Supabase!'); }
@@ -2661,6 +2826,8 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
       parseUrlParams();
       bindEvents();
       renderAll();
+      updateAutoSyncButton();
+      startAutoSyncLoop();
     }
 
     window.addEventListener('DOMContentLoaded', init);
