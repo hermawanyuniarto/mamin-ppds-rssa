@@ -146,18 +146,35 @@
   </section>
 
   <!-- =================================================================== -->
-  <!-- ACCESS DENIED SCREEN (INVALID TOKEN / GUESSING ?prodi=...)          -->
+  <!-- INITIAL LOADING OVERLAY (WHILE CHECKING SUPABASE ON PHONES)         -->
+  <!-- =================================================================== -->
+  <section id="loadingGate" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-50">
+    <div class="w-full max-w-xs bg-white rounded-3xl border border-slate-200 shadow-lg p-6 text-center space-y-3 animate-fade-in">
+      <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-50 text-brand-600 flex items-center justify-center">
+        <i data-lucide="loader-2" class="w-6 h-6 animate-spin"></i>
+      </div>
+      <h2 class="text-sm font-bold text-slate-900">Memverifikasi Akses...</h2>
+      <p id="loadingGateStatus" class="text-xs text-slate-500">Menghubungkan ke server Supabase</p>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- ACCESS DENIED / NETWORK ERROR SCREEN                                -->
   <!-- =================================================================== -->
   <section id="accessDeniedGate" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-100">
-    <div class="w-full max-w-md bg-white rounded-3xl border border-rose-200 shadow-lg p-7 text-center space-y-3 animate-fade-in">
-      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
-        <i data-lucide="shield-alert" class="w-8 h-8"></i>
+    <div id="accessDeniedCard" class="w-full max-w-md bg-white rounded-3xl border border-rose-200 shadow-lg p-7 text-center space-y-3 animate-fade-in">
+      <div id="accessDeniedIconWrap" class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+        <i id="accessDeniedIcon" data-lucide="shield-alert" class="w-8 h-8"></i>
       </div>
-      <h2 class="text-lg font-extrabold text-slate-900">Akses Ditolak</h2>
+      <h2 id="accessDeniedTitle" class="text-lg font-extrabold text-slate-900">Akses Ditolak</h2>
       <p id="accessDeniedReason" class="text-sm text-slate-600 leading-relaxed">
         Tautan tidak valid atau sudah diganti oleh Super Admin. Silakan minta link terbaru dari Admin Diklit RSUD Dr. Saiful Anwar.
       </p>
-      <p class="text-[11px] text-slate-400 pt-2">Demi keamanan, akses langsung menggunakan nomor prodi tanpa token rahasia tidak diizinkan.</p>
+      <p id="accessDeniedDetail" class="hidden text-[11px] font-mono bg-slate-50 border border-slate-200 text-slate-500 rounded-xl px-3 py-2 break-words"></p>
+      <button id="btnRetryAccess" class="hidden w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition shadow-sm items-center justify-center gap-2">
+        <i data-lucide="refresh-cw" class="w-4 h-4"></i> Coba Lagi
+      </button>
+      <p id="accessDeniedFoot" class="text-[11px] text-slate-400 pt-2">Demi keamanan, akses langsung menggunakan nomor prodi tanpa token rahasia tidak diizinkan.</p>
     </div>
   </section>
 
@@ -811,6 +828,8 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
       activeView: 'admin', // 'admin' | 'prodi' (when adminAuthenticated, admin can preview prodi)
       activeProdiId: 1,
       deniedReason: '',
+      deniedKind: 'token', // 'token' | 'network' | 'config'
+      lastCloudError: '',
       requirePinOnLink: true,
       adminPassword: DEFAULT_ADMIN_PWD,
       publicBaseUrl: '',
@@ -1129,14 +1148,35 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
             }
           });
         }
+        state.lastCloudError = '';
         state.isDemoSeeded = false;
         saveLocalState();
         updateCloudUI();
         return true;
       } catch (err) {
+        state.lastCloudError = err.message || 'Koneksi gagal';
         if (!silent) showToast('Gagal sinkronisasi Supabase: ' + err.message, 'error');
         return false;
       }
+    }
+
+    async function cloudFetchAllWithRetry(period, maxAttempts = 3, silent = true) {
+      if (!isCloudEnabled()) {
+        state.lastCloudError = 'DEFAULT_SUPABASE_KEY belum diisi';
+        return false;
+      }
+      const statusEl = document.getElementById('loadingGateStatus');
+      for (let attempt = 1; attempt <= maxAttempts; attempt++) {
+        if (statusEl && attempt > 1) {
+          statusEl.textContent = `Mencoba menghubungkan ulang (${attempt}/${maxAttempts})...`;
+        }
+        const ok = await cloudFetchAll(period, silent && attempt < maxAttempts);
+        if (ok) return true;
+        if (attempt < maxAttempts) {
+          await new Promise(r => setTimeout(r, 900 * attempt));
+        }
+      }
+      return false;
     }
 
     async function cloudUpsertEntry(period, prodiId, entry, logObj) {
@@ -1457,7 +1497,16 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         const matched = findProdiByToken(token);
         if (!matched) {
           state.authMode = 'denied';
-          state.deniedReason = 'Token akses prodi tidak ditemukan atau sudah di-reset oleh Super Admin.';
+          if (!isCloudEnabled()) {
+            state.deniedKind = 'config';
+            state.deniedReason = 'Konfigurasi server (DEFAULT_SUPABASE_KEY) di file index.html masih kosong sehingga HP ini belum dapat memverifikasi token.';
+          } else if (state.lastCloudError) {
+            state.deniedKind = 'network';
+            state.deniedReason = 'Gagal terhubung ke server Supabase setelah 3 kali percobaan. Pastikan sinyal internet lancar, matikan ad-blocker/VPN sementara, lalu ketuk Coba Lagi.';
+          } else {
+            state.deniedKind = 'token';
+            state.deniedReason = 'Token akses prodi tidak ditemukan atau sudah di-reset oleh Super Admin. Pastikan Anda membuka link terbaru dari Admin Diklit.';
+          }
           return;
         }
         state.activeProdiId = matched.id;
@@ -1510,7 +1559,36 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
 
       if (state.authMode === 'denied') {
         deniedGate.classList.remove('hidden');
+        const isNet = state.deniedKind === 'network' || state.deniedKind === 'config';
+        const card = document.getElementById('accessDeniedCard');
+        const iconWrap = document.getElementById('accessDeniedIconWrap');
+        const icon = document.getElementById('accessDeniedIcon');
+        const title = document.getElementById('accessDeniedTitle');
+        const detail = document.getElementById('accessDeniedDetail');
+        const retryBtn = document.getElementById('btnRetryAccess');
+        const foot = document.getElementById('accessDeniedFoot');
+
         document.getElementById('accessDeniedReason').textContent = state.deniedReason;
+        if (isNet) {
+          card.className = 'w-full max-w-md bg-white rounded-3xl border border-amber-200 shadow-lg p-7 text-center space-y-3 animate-fade-in';
+          iconWrap.className = 'w-14 h-14 mx-auto rounded-2xl bg-amber-100 text-amber-600 flex items-center justify-center';
+          icon.setAttribute('data-lucide', 'wifi-off');
+          title.textContent = state.deniedKind === 'config' ? 'Konfigurasi Belum Lengkap' : 'Koneksi ke Server Gagal';
+          detail.textContent = state.lastCloudError || 'Tidak dapat menghubungi Supabase.';
+          detail.classList.remove('hidden');
+          retryBtn.classList.remove('hidden');
+          retryBtn.classList.add('flex');
+          foot.classList.add('hidden');
+        } else {
+          card.className = 'w-full max-w-md bg-white rounded-3xl border border-rose-200 shadow-lg p-7 text-center space-y-3 animate-fade-in';
+          iconWrap.className = 'w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center';
+          icon.setAttribute('data-lucide', 'shield-alert');
+          title.textContent = 'Akses Ditolak';
+          detail.classList.add('hidden');
+          retryBtn.classList.add('hidden');
+          retryBtn.classList.remove('flex');
+          foot.classList.remove('hidden');
+        }
         if (window.lucide) lucide.createIcons();
         return;
       }
@@ -2526,6 +2604,20 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
     }
 
     function bindEvents() {
+      // Retry Access Button
+      document.getElementById('btnRetryAccess').addEventListener('click', async () => {
+        const deniedGate = document.getElementById('accessDeniedGate');
+        const loadingGate = document.getElementById('loadingGate');
+        deniedGate.classList.add('hidden');
+        loadingGate.classList.remove('hidden');
+        document.getElementById('loadingGateStatus').textContent = 'Menghubungkan ke server Supabase...';
+        if (window.lucide) lucide.createIcons();
+        await cloudFetchAllWithRetry(getPeriodKey(), 3, true);
+        loadingGate.classList.add('hidden');
+        parseUrlParams();
+        renderAll();
+      });
+
       // Login Gate
       document.getElementById('btnAdminLoginSubmit').addEventListener('click', handleAdminLogin);
       document.getElementById('adminLoginPassword').addEventListener('keydown', (e) => {
@@ -2866,11 +2958,21 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
     async function init() {
       loadLocalState();
       populateSelectors();
-      if (isCloudEnabled()) {
-        await cloudFetchAll(getPeriodKey());
-      }
-      parseUrlParams();
       bindEvents();
+
+      const hasTokenOrParams = new URLSearchParams(window.location.search).has('token');
+      const loadingGate = document.getElementById('loadingGate');
+
+      if (isCloudEnabled()) {
+        if (hasTokenOrParams) {
+          loadingGate.classList.remove('hidden');
+          if (window.lucide) lucide.createIcons();
+        }
+        await cloudFetchAllWithRetry(getPeriodKey(), 3, true);
+        loadingGate.classList.add('hidden');
+      }
+
+      parseUrlParams();
       renderAll();
       updateAutoSyncButton();
       startAutoSyncLoop();
