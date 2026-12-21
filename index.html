@@ -1,0 +1,2603 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>MAMIN PPDS — RSUD Dr. Saiful Anwar Prov. Jatim</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/html2pdf.js/0.10.1/html2pdf.bundle.min.js"></script>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
+          colors: {
+            brand: {
+              50: '#f0f7ff',
+              100: '#e0effe',
+              200: '#bae0fd',
+              500: '#0284c7',
+              600: '#0369a1',
+              700: '#075985',
+              800: '#0c4a6e',
+              900: '#082f49',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    body { font-family: 'Inter', ui-sans-serif, system-ui, sans-serif; }
+    .matrix-scroll::-webkit-scrollbar { height: 8px; width: 8px; }
+    .matrix-scroll::-webkit-scrollbar-track { background: #f1f5f9; border-radius: 999px; }
+    .matrix-scroll::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 999px; }
+    .matrix-scroll::-webkit-scrollbar-thumb:hover { background: #94a3b8; }
+    .cell-input::-webkit-outer-spin-button,
+    .cell-input::-webkit-inner-spin-button { -webkit-appearance: none; margin: 0; }
+    .cell-input[type=number] { -moz-appearance: textfield; }
+    .sticky-col-no { position: sticky; left: 0; z-index: 12; }
+    .sticky-col-name { position: sticky; left: 40px; z-index: 11; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.08); }
+    .sticky-head-no { position: sticky; left: 0; z-index: 25; }
+    .sticky-head-name { position: sticky; left: 40px; z-index: 24; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.1); }
+    .sticky-foot-label { position: sticky; left: 0; z-index: 13; box-shadow: 2px 0 6px -2px rgba(15, 23, 42, 0.1); }
+    .pdf-template { font-family: Arial, Helvetica, sans-serif; color: #000; background: #fff; }
+    .pdf-template table { border-collapse: collapse; width: 100%; }
+    .pdf-template th, .pdf-template td { border: 1px solid #000; }
+    .pdf-template tr, .pdf-template .signer-block { page-break-inside: avoid; break-inside: avoid; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(4px); } to { opacity: 1; transform: translateY(0); } }
+    .animate-fade-in { animation: fadeIn 0.2s ease-out; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen antialiased">
+
+  <!-- =================================================================== -->
+  <!-- PORTAL LOGIN SUPER ADMIN / PRODI (DEFAULT GATE)                     -->
+  <!-- =================================================================== -->
+  <section id="loginGate" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-slate-900 via-brand-900 to-slate-800">
+    <div class="w-full max-w-md bg-white rounded-3xl shadow-2xl overflow-hidden border border-white/10 animate-fade-in">
+      <div class="px-6 pt-7 pb-5 text-center bg-gradient-to-b from-brand-50 to-white border-b border-slate-100">
+        <div class="w-14 h-14 mx-auto rounded-2xl bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center text-white shadow-md mb-3">
+          <i data-lucide="shield-check" class="w-7 h-7"></i>
+        </div>
+        <h1 class="text-lg font-extrabold text-slate-900">MAMIN PPDS — RSSA</h1>
+        <p class="text-xs text-slate-500 mt-0.5">RSUD Dr. Saiful Anwar Prov. Jatim • Portal Terproteksi</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div>
+          <label for="adminLoginPassword" class="block text-xs font-semibold text-slate-700 mb-1.5">Password Super Admin (Diklit)</label>
+          <div class="relative">
+            <input id="adminLoginPassword" type="password" autocomplete="current-password" placeholder="Masukkan password Super Admin..." class="w-full pl-3.5 pr-10 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            <button id="btnToggleAdminPwd" type="button" title="Tampilkan Password" class="absolute right-2.5 top-1/2 -translate-y-1/2 text-slate-400 hover:text-slate-700 p-1">
+              <i data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+          <p id="adminLoginError" class="hidden text-xs text-rose-600 font-medium mt-1.5"></p>
+          <p id="adminDefaultHint" class="text-[11px] text-slate-400 mt-1.5">Password awal default: <code class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-700 font-mono">rssa2026</code> (segera ubah di Pengaturan).</p>
+        </div>
+
+        <button id="btnAdminLoginSubmit" class="w-full py-2.5 px-4 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm shadow-sm transition flex items-center justify-center gap-2">
+          <i data-lucide="log-in" class="w-4 h-4"></i> Masuk sebagai Super Admin
+        </button>
+
+        <div class="pt-3 border-t border-slate-100 text-center space-y-2">
+          <p class="text-[11px] text-slate-500">Anda koordinator Prodi / PPDS jaga malam? Buka langsung dari <strong>link khusus (token)</strong> yang dibagikan Admin Diklit.</p>
+          <button id="btnOpenProdiGateFromLogin" class="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-700 hover:text-brand-800 hover:underline">
+            <i data-lucide="key-round" class="w-3.5 h-3.5"></i> Masuk dengan Kode Prodi &amp; PIN
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- PRODI PIN GATE (WHEN OPENING SHARE LINK ?token=...)                 -->
+  <!-- =================================================================== -->
+  <section id="prodiPinGate" class="hidden min-h-screen flex items-center justify-center p-4 bg-gradient-to-br from-brand-900 via-slate-900 to-brand-800">
+    <div class="w-full max-w-sm bg-white rounded-3xl shadow-2xl overflow-hidden animate-fade-in">
+      <div class="px-6 pt-7 pb-5 text-center bg-brand-50/70 border-b border-slate-100">
+        <div class="w-12 h-12 mx-auto rounded-2xl bg-brand-700 text-white flex items-center justify-center shadow-sm mb-3">
+          <i data-lucide="lock" class="w-6 h-6"></i>
+        </div>
+        <span class="text-[11px] font-bold uppercase tracking-wider text-brand-700">Verifikasi Akses Prodi</span>
+        <h2 id="pinGateProdiName" class="text-lg font-extrabold text-slate-900 mt-1">—</h2>
+        <p id="pinGatePeriod" class="text-xs text-slate-500 mt-0.5">Bulan Desember 2026</p>
+      </div>
+
+      <div class="p-6 space-y-4">
+        <div id="pinGateSelectWrapper" class="hidden">
+          <label for="pinGateProdiSelect" class="block text-xs font-semibold text-slate-700 mb-1">Pilih Prodi / Ruang</label>
+          <select id="pinGateProdiSelect" class="w-full px-3 py-2.5 text-sm rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30"></select>
+        </div>
+        <div>
+          <label for="prodiPinInput" class="block text-xs font-semibold text-slate-700 mb-1">Masukkan PIN Prodi</label>
+          <input id="prodiPinInput" type="password" inputmode="numeric" maxlength="12" placeholder="Contoh: 4 digit PIN" class="w-full px-3.5 py-2.5 text-center tracking-[0.25em] text-lg font-bold rounded-xl border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+          <p id="prodiPinError" class="hidden text-xs text-rose-600 font-medium mt-1.5 text-center"></p>
+        </div>
+        <button id="btnProdiPinSubmit" class="w-full py-2.5 rounded-xl bg-brand-600 hover:bg-brand-700 text-white font-bold text-sm transition shadow-sm">
+          Buka Formulir Prodi
+        </button>
+        <p class="text-[11px] text-center text-slate-400">Lupa PIN? Hubungi Admin Diklit RSUD Dr. Saiful Anwar.</p>
+        <button id="btnBackToAdminLogin" class="hidden w-full text-xs text-slate-500 hover:text-slate-800 underline pt-1">Kembali ke Login Admin</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- ACCESS DENIED SCREEN (INVALID TOKEN / GUESSING ?prodi=...)          -->
+  <!-- =================================================================== -->
+  <section id="accessDeniedGate" class="hidden min-h-screen flex items-center justify-center p-4 bg-slate-100">
+    <div class="w-full max-w-md bg-white rounded-3xl border border-rose-200 shadow-lg p-7 text-center space-y-3 animate-fade-in">
+      <div class="w-14 h-14 mx-auto rounded-2xl bg-rose-100 text-rose-600 flex items-center justify-center">
+        <i data-lucide="shield-alert" class="w-8 h-8"></i>
+      </div>
+      <h2 class="text-lg font-extrabold text-slate-900">Akses Ditolak</h2>
+      <p id="accessDeniedReason" class="text-sm text-slate-600 leading-relaxed">
+        Tautan tidak valid atau sudah diganti oleh Super Admin. Silakan minta link terbaru dari Admin Diklit RSUD Dr. Saiful Anwar.
+      </p>
+      <p class="text-[11px] text-slate-400 pt-2">Demi keamanan, akses langsung menggunakan nomor prodi tanpa token rahasia tidak diizinkan.</p>
+    </div>
+  </section>
+
+  <!-- =================================================================== -->
+  <!-- MAIN APP SHELL (ONLY VISIBLE AFTER AUTH / VALID TOKEN)              -->
+  <!-- =================================================================== -->
+  <div id="appShell" class="hidden">
+
+    <!-- TOP NAVIGATION -->
+    <header class="sticky top-0 z-40 bg-white/95 backdrop-blur border-b border-slate-200 shadow-sm">
+      <div class="max-w-[1440px] mx-auto px-3 sm:px-6 h-16 flex items-center justify-between gap-2">
+        <!-- Brand -->
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-brand-600 to-brand-800 flex items-center justify-center text-white shrink-0 shadow-sm">
+            <i data-lucide="utensils" class="w-5 h-5"></i>
+          </div>
+          <div class="min-w-0">
+            <div class="flex items-center gap-2">
+              <h1 class="text-sm sm:text-base font-bold text-slate-900 truncate leading-tight">MAMIN PPDS</h1>
+              <span id="cloudStatusBadge" class="hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0">
+                <span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lokal / Demo
+              </span>
+            </div>
+            <p class="text-[11px] text-slate-500 truncate">RSUD Dr. Saiful Anwar Prov. Jatim</p>
+          </div>
+        </div>
+
+        <!-- Month Selector & Role Controls -->
+        <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div id="monthNavWrap" class="flex items-center bg-slate-100 rounded-lg border border-slate-200 p-0.5">
+            <button id="btnPrevMonth" title="Bulan Sebelumnya" class="p-1.5 rounded-md hover:bg-white text-slate-600 hover:text-slate-900 transition">
+              <i data-lucide="chevron-left" class="w-4 h-4"></i>
+            </button>
+            <select id="selectMonth" aria-label="Pilih Bulan" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 px-1 py-1 focus:outline-none cursor-pointer"></select>
+            <select id="selectYear" aria-label="Pilih Tahun" class="bg-transparent text-xs sm:text-sm font-semibold text-slate-800 pr-1 py-1 focus:outline-none cursor-pointer"></select>
+            <button id="btnNextMonth" title="Bulan Berikutnya" class="p-1.5 rounded-md hover:bg-white text-slate-600 hover:text-slate-900 transition">
+              <i data-lucide="chevron-right" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Static badge for locked Prodi / clickable for Admin preview -->
+          <span id="prodiLockedBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 whitespace-nowrap">
+            <i data-lucide="lock" class="w-3.5 h-3.5"></i>
+            <span id="prodiLockedLabel">Mode Prodi</span>
+          </span>
+
+          <button id="btnRoleBadge" class="hidden inline-flex items-center gap-1.5 px-2.5 sm:px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-50 text-brand-700 border border-brand-200 hover:bg-brand-100 transition whitespace-nowrap">
+            <i data-lucide="shield-check" class="w-3.5 h-3.5"></i>
+            <span id="roleBadgeLabel" class="hidden sm:inline">Super Admin</span>
+          </button>
+
+          <button id="btnOpenSettings" title="Pengaturan Cloud, Keamanan & Penandatangan" class="hidden p-2 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-slate-900 hover:bg-slate-50 transition">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </button>
+
+          <button id="btnLogout" title="Keluar" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white text-slate-600 hover:text-rose-700 hover:bg-rose-50 hover:border-rose-200 text-xs font-semibold transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span class="hidden sm:inline">Keluar</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Admin Secondary Navigation -->
+      <div id="adminTabsBar" class="hidden border-t border-slate-100 bg-slate-50/70">
+        <div class="max-w-[1440px] mx-auto px-3 sm:px-6 flex items-center justify-between gap-2 overflow-x-auto">
+          <nav class="flex items-center gap-1 py-1.5 shrink-0" role="tablist">
+            <button data-tab="rekap" class="admin-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+              <i data-lucide="table-2" class="w-4 h-4"></i> Rekap Bulanan
+            </button>
+            <button data-tab="grafik" class="admin-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+              <i data-lucide="bar-chart-3" class="w-4 h-4"></i> Statistik
+            </button>
+            <button data-tab="share" class="admin-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+              <i data-lucide="key-round" class="w-4 h-4"></i> Link &amp; Hak Akses
+            </button>
+            <button data-tab="log" class="admin-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition whitespace-nowrap">
+              <i data-lucide="bell" class="w-4 h-4"></i> Riwayat Update
+              <span id="unreadLogBadge" class="hidden px-1.5 py-0.2 rounded-full text-[10px] font-bold bg-rose-500 text-white">0</span>
+            </button>
+          </nav>
+
+          <div class="flex items-center gap-1.5 py-1.5 shrink-0">
+            <button id="btnToggleLockPeriod" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border transition whitespace-nowrap">
+              <i data-lucide="unlock" class="w-3.5 h-3.5"></i> <span id="lockPeriodLabel">Buka</span>
+            </button>
+            <button id="btnRefreshCloud" class="hidden inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+              <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Sync
+            </button>
+            <button id="btnExportCSV" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-medium bg-emerald-50 border border-emerald-200 text-emerald-700 hover:bg-emerald-100 transition whitespace-nowrap">
+              <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i> Excel/CSV
+            </button>
+            <button id="btnExportPDF" class="inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm whitespace-nowrap">
+              <i data-lucide="file-down" class="w-3.5 h-3.5"></i> Export PDF
+            </button>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN CONTAINER -->
+    <main class="max-w-[1440px] mx-auto px-3 sm:px-6 py-4 sm:py-6">
+
+      <!-- DEMO NOTICE BANNER (ADMIN ONLY) -->
+      <div id="demoBanner" class="hidden mb-4 rounded-xl border border-amber-200 bg-amber-50/80 px-4 py-2.5 flex flex-col sm:flex-row sm:items-center justify-between gap-2 text-xs text-amber-900">
+        <div class="flex items-start sm:items-center gap-2">
+          <i data-lucide="info" class="w-4 h-4 text-amber-600 shrink-0 mt-0.5 sm:mt-0"></i>
+          <span>
+            <strong>Mode Lokal / Demo:</strong> Host file ini ke GitHub Pages/Vercel dan hubungkan <strong>Supabase</strong> di Pengaturan agar link token prodi bisa diakses online &amp; tersinkron real-time.
+          </span>
+        </div>
+        <div class="flex items-center gap-2 shrink-0">
+          <button id="btnResetZero" class="px-2.5 py-1 rounded-md bg-white border border-amber-300 text-amber-800 hover:bg-amber-100 font-medium transition">Kosongkan Bulan Ini (0)</button>
+          <button id="btnSetupSupabaseQuick" class="px-2.5 py-1 rounded-md bg-amber-600 text-white hover:bg-amber-700 font-medium transition">Hubungkan Cloud</button>
+        </div>
+      </div>
+
+      <!-- ================================================================= -->
+      <!-- SUPER ADMIN VIEW                                                  -->
+      <!-- ================================================================= -->
+      <section id="adminView" class="hidden space-y-5">
+
+        <!-- KPI CARDS -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">Total Porsi Bulan Ini</span>
+              <span class="w-8 h-8 rounded-lg bg-brand-50 text-brand-600 flex items-center justify-center"><i data-lucide="utensils-crossed" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiTotalPorsi" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+            <p id="kpiPeriodeLabel" class="text-[11px] text-slate-500 mt-1">Bulan Desember 2026</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">Prodi Sudah Mengisi</span>
+              <span class="w-8 h-8 rounded-lg bg-emerald-50 text-emerald-600 flex items-center justify-center"><i data-lucide="check-circle-2" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiProdiFilled" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0 / 17</p>
+            <div class="w-full h-1.5 bg-slate-100 rounded-full mt-2 overflow-hidden">
+              <div id="kpiProgressBar" class="h-full bg-emerald-500 rounded-full transition-all duration-300" style="width: 0%"></div>
+            </div>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">Rata-rata / Malam</span>
+              <span class="w-8 h-8 rounded-lg bg-indigo-50 text-indigo-600 flex items-center justify-center"><i data-lucide="moon" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiAvgDay" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+            <p id="kpiPeakDay" class="text-[11px] text-slate-500 mt-1">Puncak: —</p>
+          </div>
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-medium text-slate-500">Update Prodi Terbaru</span>
+              <span class="w-8 h-8 rounded-lg bg-rose-50 text-rose-600 flex items-center justify-center"><i data-lucide="activity" class="w-4 h-4"></i></span>
+            </div>
+            <p id="kpiLastUpdateCount" class="text-2xl sm:text-3xl font-extrabold text-slate-900 mt-2">0</p>
+            <p id="kpiLastUpdateInfo" class="text-[11px] text-slate-500 mt-1 truncate">Belum ada aktivitas baru</p>
+          </div>
+        </div>
+
+        <!-- TAB 1: REKAP BULANAN -->
+        <div id="tab-rekap" class="tab-panel animate-fade-in space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 py-3 border-b border-slate-200 flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">Daftar Permintaan Makan PPDS (Jaga Malam)</h2>
+                <p id="rekapSubtitle" class="text-xs text-slate-500">Klik sel angka untuk edit langsung sebagai Super Admin, atau ikon link untuk menyalin tautan token prodi.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <div class="relative flex-1 sm:w-52">
+                  <i data-lucide="search" class="w-3.5 h-3.5 text-slate-400 absolute left-2.5 top-1/2 -translate-y-1/2"></i>
+                  <input id="searchProdiInput" type="text" placeholder="Cari ruang / prodi..." class="w-full pl-8 pr-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+                </div>
+                <select id="filterStatusSelect" aria-label="Filter Status" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50 focus:outline-none focus:ring-2 focus:ring-brand-500/30">
+                  <option value="all">Semua (17)</option>
+                  <option value="filled">Sudah Isi</option>
+                  <option value="empty">Belum Isi (0)</option>
+                </select>
+              </div>
+            </div>
+
+            <div class="overflow-x-auto matrix-scroll">
+              <table class="w-full text-xs border-collapse" id="matrixTable">
+                <thead id="matrixThead" class="bg-slate-800 text-white"></thead>
+                <tbody id="matrixTbody" class="divide-y divide-slate-200"></tbody>
+                <tfoot id="matrixTfoot"></tfoot>
+              </table>
+            </div>
+
+            <div class="px-4 sm:px-6 py-4 bg-slate-50 border-t border-slate-200 flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+              <div class="flex flex-wrap items-center gap-3 text-[11px] text-slate-500">
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-amber-50 border border-amber-200 inline-block"></span> Akhir Pekan (Sabtu/Minggu)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-3 h-3 rounded bg-brand-50 border border-brand-200 inline-block"></span> Ada Input (&gt;0)</span>
+                <span class="inline-flex items-center gap-1.5"><span class="w-2 h-2 rounded-full bg-emerald-500 inline-block"></span> Prodi Sudah Mengisi</span>
+              </div>
+              <div class="text-center sm:text-right text-xs text-slate-700 leading-snug">
+                <p id="previewSignerJabatan" class="font-medium">Kabid Pendidikan, Penelitian dan Pengembangan</p>
+                <div class="h-10"></div>
+                <p id="previewSignerNama" class="font-bold underline">dr. RATRI ISTIQOMAH, Sp.KJ, MMRS</p>
+                <p id="previewSignerPangkat">Pembina</p>
+                <p id="previewSignerNip">NIP. 19860516 201101 2 012</p>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 2: STATISTIK & GRAFIK -->
+        <div id="tab-grafik" class="tab-panel hidden animate-fade-in space-y-4">
+          <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Total Porsi per Prodi / Ruang</h3>
+                <p class="text-xs text-slate-500">Perbandingan permintaan makan malam PPDS selama sebulan</p>
+              </div>
+              <div class="relative h-80">
+                <canvas id="chartProdi"></canvas>
+              </div>
+            </div>
+            <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+              <div class="mb-3">
+                <h3 class="text-sm font-bold text-slate-900">Tren Kebutuhan Harian (Tanggal 1–<span id="chartDaysCount">31</span>)</h3>
+                <p class="text-xs text-slate-500">Jumlah total porsi jaga malam per tanggal seluruh prodi</p>
+              </div>
+              <div class="relative h-80">
+                <canvas id="chartDaily"></canvas>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <!-- TAB 3: LINK SHARE & HAK AKSES PRODI -->
+        <div id="tab-share" class="tab-panel hidden animate-fade-in space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm space-y-4">
+            <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3 pb-4 border-b border-slate-100">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">Link Token, PIN &amp; Hak Akses per Prodi</h2>
+                <p class="text-xs text-slate-500 mt-0.5">Prodi yang membuka link token ini <strong>terkunci</strong> pada prodi miliknya sendiri dan tidak dapat melihat menu Super Admin.</p>
+              </div>
+              <div class="flex flex-wrap items-center gap-2">
+                <label class="inline-flex items-center gap-2 px-3 py-1.5 rounded-lg border border-slate-200 bg-slate-50 text-xs font-medium text-slate-700 cursor-pointer">
+                  <input id="toggleRequirePin" type="checkbox" class="rounded text-brand-600 focus:ring-brand-500" />
+                  Wajibkan PIN saat buka link
+                </label>
+                <button id="btnRegenerateAllTokens" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold border border-amber-200 bg-amber-50 text-amber-800 hover:bg-amber-100 transition">
+                  <i data-lucide="refresh-cw" class="w-3.5 h-3.5"></i> Reset Semua Token
+                </button>
+                <button id="btnCopyAllWA" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white hover:bg-emerald-700 transition">
+                  <i data-lucide="copy" class="w-3.5 h-3.5"></i> Salin Daftar Link + PIN
+                </button>
+              </div>
+            </div>
+
+            <!-- Hosting Warning when opened locally -->
+            <div id="localHostWarn" class="hidden rounded-xl border border-rose-200 bg-rose-50 px-3.5 py-2.5 text-xs text-rose-800 flex items-start gap-2">
+              <i data-lucide="alert-triangle" class="w-4 h-4 text-rose-600 shrink-0 mt-0.5"></i>
+              <span><strong>Perhatian:</strong> Anda sedang membuka file lokal (<code class="font-mono">file:///</code>). Upload dulu file HTML ini ke <strong>GitHub Pages / Vercel / Netlify</strong> atau isi <strong>URL Hosting Publik</strong> di menu Pengaturan agar link yang disalin bisa langsung dibuka oleh prodi.</span>
+            </div>
+
+            <div id="shareProdiGrid" class="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-3"></div>
+          </div>
+        </div>
+
+        <!-- TAB 4: RIWAYAT UPDATE / LOG -->
+        <div id="tab-log" class="tab-panel hidden animate-fade-in space-y-4">
+          <div class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+            <div class="px-4 sm:px-5 py-4 border-b border-slate-100 flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <div>
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">Log Isian Baru &amp; Update dari Prodi</h2>
+                <p class="text-xs text-slate-500">Super Admin dapat memantau seluruh perubahan jumlah porsi, pengirim, dan waktu update.</p>
+              </div>
+              <div class="flex items-center gap-2">
+                <select id="filterLogProdi" aria-label="Filter Log Prodi" class="px-2.5 py-1.5 text-xs rounded-lg border border-slate-200 bg-slate-50"></select>
+                <button id="btnMarkLogsRead" class="px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700">Tandai Dibaca</button>
+              </div>
+            </div>
+            <div id="activityLogList" class="divide-y divide-slate-100 max-h-[540px] overflow-y-auto"></div>
+          </div>
+        </div>
+
+      </section>
+
+      <!-- ================================================================= -->
+      <!-- PRODI VIEW (LOCKED SHAREABLE MODE)                                -->
+      <!-- ================================================================= -->
+      <section id="prodiView" class="hidden animate-fade-in space-y-4 max-w-4xl mx-auto">
+        <!-- Period Locked Alert -->
+        <div id="prodiPeriodLockedBanner" class="hidden rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs sm:text-sm text-amber-900 flex items-center gap-2.5 font-medium">
+          <i data-lucide="lock" class="w-4 h-4 text-amber-700 shrink-0"></i>
+          <span>Periode bulan ini telah <strong>dikunci (cut-off)</strong> oleh Super Admin. Anda hanya dapat melihat data, tidak dapat mengubah atau mengirim ulang.</span>
+        </div>
+
+        <div class="bg-gradient-to-br from-brand-700 to-brand-900 rounded-2xl p-5 sm:p-6 text-white shadow-md">
+          <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+            <div>
+              <span class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 text-brand-50 mb-2">
+                <i data-lucide="moon-star" class="w-3.5 h-3.5"></i> Formulir Jaga Malam Prodi
+              </span>
+              <h2 id="prodiViewName" class="text-xl sm:text-2xl font-extrabold tracking-tight">—</h2>
+              <p id="prodiViewPeriod" class="text-xs sm:text-sm text-brand-100 mt-1">Bulan Desember 2026 • RSUD Dr. Saiful Anwar Prov. Jatim</p>
+            </div>
+            <div class="bg-white/10 backdrop-blur border border-white/20 rounded-xl px-4 py-3 text-left sm:text-right shrink-0">
+              <span class="text-[11px] text-brand-100 block">Total Porsi Bulan Ini</span>
+              <span id="prodiViewTotal" class="text-3xl font-extrabold leading-none">0</span>
+              <span class="text-[11px] text-brand-100 block mt-1">porsi makan malam</span>
+            </div>
+          </div>
+        </div>
+
+        <!-- Sender & Quick Fill Card -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 shadow-sm space-y-4">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="prodiSenderName" class="block text-xs font-semibold text-slate-700 mb-1">Nama Pengisi / Koordinator PPDS</label>
+              <input id="prodiSenderName" type="text" placeholder="Contoh: dr. Budi Santoso (KPS/Chief)" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            </div>
+            <div>
+              <label for="prodiNoteInput" class="block text-xs font-semibold text-slate-700 mb-1">Catatan Tambahan (Opsional)</label>
+              <input id="prodiNoteInput" type="text" placeholder="Contoh: Tambahan 1 residen jaga tgl 15–18" class="w-full px-3 py-2 text-sm rounded-lg border border-slate-200 focus:outline-none focus:ring-2 focus:ring-brand-500/30 focus:border-brand-500" />
+            </div>
+          </div>
+
+          <div id="prodiQuickFillBar" class="flex flex-wrap items-center justify-between gap-2 pt-3 border-t border-slate-100">
+            <div class="flex flex-wrap items-center gap-2">
+              <span class="text-xs font-medium text-slate-500">Isi Cepat:</span>
+              <div class="inline-flex items-center rounded-lg border border-slate-200 bg-slate-50 overflow-hidden">
+                <input id="quickFillVal" type="number" min="0" max="99" value="2" class="w-12 px-2 py-1 text-xs font-semibold text-center bg-white border-r border-slate-200 focus:outline-none" />
+                <button id="btnQuickFillAll" class="px-2.5 py-1 text-xs font-medium text-slate-700 hover:bg-slate-200/70 transition">Semua Hari</button>
+                <button id="btnQuickFillWeekdays" class="px-2.5 py-1 text-xs font-medium text-slate-700 border-l border-slate-200 hover:bg-slate-200/70 transition">Sen–Jum</button>
+                <button id="btnQuickFillWeekends" class="px-2.5 py-1 text-xs font-medium text-slate-700 border-l border-slate-200 hover:bg-slate-200/70 transition">Sab–Min</button>
+              </div>
+              <button id="btnProdiClear" class="px-2.5 py-1 text-xs font-medium text-rose-600 bg-rose-50 border border-rose-200 rounded-lg hover:bg-rose-100 transition">Reset 0</button>
+            </div>
+            <span id="prodiLastSavedText" class="text-[11px] text-slate-500">Belum ada perubahan disimpan</span>
+          </div>
+        </div>
+
+        <!-- Daily Input Calendar Grid -->
+        <div class="bg-white rounded-2xl border border-slate-200 p-4 sm:p-5 shadow-sm">
+          <div class="flex items-center justify-between mb-3">
+            <h3 class="text-sm font-bold text-slate-900">Input Jumlah PPDS Jaga Malam per Tanggal</h3>
+            <span class="text-xs text-slate-500">Kode: <strong>M</strong> (Malam)</span>
+          </div>
+          <div id="prodiDaysGrid" class="grid grid-cols-3 sm:grid-cols-5 md:grid-cols-7 gap-2.5"></div>
+        </div>
+
+        <!-- Save Bar -->
+        <div class="sticky bottom-3 z-30 bg-white/95 backdrop-blur border border-slate-200 rounded-2xl p-3 sm:p-4 shadow-lg flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div class="text-xs text-slate-600">
+            Pastikan jumlah porsi sesuai jadwal jaga malam. Setiap kali disimpan, <strong>Super Admin</strong> otomatis melihat update Anda.
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <!-- ONLY visible when an authenticated Super Admin is previewing a prodi form -->
+            <button id="btnBackToAdmin" class="hidden px-3 py-2 rounded-xl text-xs font-semibold border border-slate-200 text-slate-700 hover:bg-slate-50 transition">
+              Kembali ke Admin
+            </button>
+            <button id="btnProdiSave" class="inline-flex items-center justify-center gap-1.5 px-5 py-2.5 rounded-xl text-sm font-bold bg-brand-600 text-white hover:bg-brand-700 transition shadow-sm disabled:opacity-50 disabled:cursor-not-allowed">
+              <i data-lucide="send" class="w-4 h-4"></i> Simpan &amp; Kirim ke Admin
+            </button>
+          </div>
+        </div>
+      </section>
+
+    </main>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: SETTINGS (SECURITY + SUPABASE + HOSTING + SIGNER + BACKUP)   -->
+  <!-- =================================================================== -->
+  <div id="settingsModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-2xl max-h-[90vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Pengaturan Aplikasi &amp; Keamanan</h3>
+          <p class="text-xs text-slate-500">Password Super Admin, URL Hosting Publik, Supabase, Penandatangan &amp; Backup</p>
+        </div>
+        <button id="btnCloseSettings" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+
+      <div class="p-5 overflow-y-auto space-y-5 text-sm">
+        <!-- Security / Admin Password -->
+        <div class="rounded-xl border border-brand-200 p-4 space-y-3 bg-brand-50/40">
+          <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="shield" class="w-4 h-4 text-brand-700"></i> Keamanan &amp; Password Super Admin
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="newAdminPasswordInput" class="block text-xs font-semibold text-slate-700 mb-1">Password Super Admin Baru</label>
+              <input id="newAdminPasswordInput" type="password" placeholder="Minimal 6 karakter" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white" />
+            </div>
+            <div>
+              <label for="publicBaseUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">URL Hosting Publik (Opsional)</label>
+              <input id="publicBaseUrlInput" type="url" placeholder="https://mamin-ppds.vercel.app/" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200 bg-white font-mono" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button id="btnSaveSecurity" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-700 text-white hover:bg-brand-800 transition">Simpan Keamanan &amp; URL</button>
+            <span class="text-[11px] text-slate-500">URL Hosting dipakai saat menyalin link share prodi agar tidak keluar <code class="font-mono">file:///</code>.</span>
+          </div>
+        </div>
+
+        <!-- Cloud Supabase Section -->
+        <div class="rounded-xl border border-slate-200 p-4 space-y-3 bg-slate-50/50">
+          <div class="flex items-center justify-between">
+            <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+              <i data-lucide="database" class="w-4 h-4 text-brand-600"></i> Sinkronisasi Cloud (Supabase)
+            </h4>
+            <span id="modalCloudStatus" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800">Belum Terhubung</span>
+          </div>
+          <p class="text-xs text-slate-600">Hubungkan Supabase agar data, log update, token/PIN prodi, dan status kunci bulan tersinkron antar HP/laptop secara real-time.</p>
+          <div class="grid grid-cols-1 gap-2.5">
+            <div>
+              <label for="supabaseUrlInput" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Project URL</label>
+              <input id="supabaseUrlInput" type="url" placeholder="https://xxxxxxxx.supabase.co" class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white font-mono" />
+            </div>
+            <div>
+              <label for="supabaseKeyInput" class="block text-xs font-semibold text-slate-700 mb-1">Supabase Anon Public Key</label>
+              <input id="supabaseKeyInput" type="password" placeholder="eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..." class="w-full px-3 py-2 text-xs rounded-lg border border-slate-200 bg-white font-mono" />
+            </div>
+          </div>
+          <div class="flex flex-wrap items-center gap-2 pt-1">
+            <button id="btnSaveSupabase" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-brand-600 text-white hover:bg-brand-700 transition">Simpan &amp; Tes Koneksi</button>
+            <button id="btnDisconnectSupabase" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-slate-300 text-slate-700 hover:bg-slate-100 transition">Putuskan Cloud</button>
+            <button id="btnCopySQL" class="px-3 py-1.5 rounded-lg text-xs font-medium border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 transition ml-auto">Salin SQL Schema v2</button>
+          </div>
+          <details class="text-xs">
+            <summary class="cursor-pointer font-medium text-brand-700 hover:underline">Lihat SQL Schema Supabase v2 (Termasuk Hak Akses &amp; Token)</summary>
+            <pre id="sqlSchemaCode" class="mt-2 p-3 rounded-lg bg-slate-900 text-slate-100 text-[10px] leading-relaxed overflow-x-auto select-all">create table if not exists mamin_entries (
+  id text primary key,
+  period text not null,
+  prodi_id integer not null,
+  counts jsonb not null default '{}'::jsonb,
+  updated_by text default '',
+  note text default '',
+  updated_at timestamptz default now()
+);
+
+create table if not exists mamin_logs (
+  id bigserial primary key,
+  period text not null,
+  prodi_id integer not null,
+  prodi_name text not null,
+  actor text not null,
+  role text not null,
+  summary text not null,
+  delta integer default 0,
+  total_after integer default 0,
+  note text default '',
+  created_at timestamptz default now()
+);
+
+create table if not exists mamin_access (
+  prodi_id integer primary key,
+  token text unique not null,
+  pin text not null,
+  updated_at timestamptz default now()
+);
+
+create table if not exists mamin_settings (
+  id text primary key,
+  value jsonb not null default '{}'::jsonb,
+  updated_at timestamptz default now()
+);
+
+alter table mamin_entries enable row level security;
+alter table mamin_logs enable row level security;
+alter table mamin_access enable row level security;
+alter table mamin_settings enable row level security;
+
+create policy "Allow anon entries" on mamin_entries for all using (true) with check (true);
+create policy "Allow anon logs" on mamin_logs for all using (true) with check (true);
+create policy "Allow anon access" on mamin_access for all using (true) with check (true);
+create policy "Allow anon settings" on mamin_settings for all using (true) with check (true);</pre>
+          </details>
+        </div>
+
+        <!-- Signer Section -->
+        <div class="rounded-xl border border-slate-200 p-4 space-y-3">
+          <h4 class="text-sm font-bold text-slate-900 flex items-center gap-1.5">
+            <i data-lucide="pen-tool" class="w-4 h-4 text-brand-600"></i> Penandatangan Dokumen Resmi (PDF)
+          </h4>
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div class="sm:col-span-2">
+              <label for="signerJabatanInput" class="block text-xs font-semibold text-slate-700 mb-1">Jabatan</label>
+              <input id="signerJabatanInput" type="text" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200" />
+            </div>
+            <div>
+              <label for="signerNamaInput" class="block text-xs font-semibold text-slate-700 mb-1">Nama Lengkap &amp; Gelar</label>
+              <input id="signerNamaInput" type="text" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200" />
+            </div>
+            <div>
+              <label for="signerPangkatInput" class="block text-xs font-semibold text-slate-700 mb-1">Pangkat / Golongan</label>
+              <input id="signerPangkatInput" type="text" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200" />
+            </div>
+            <div class="sm:col-span-2">
+              <label for="signerNipInput" class="block text-xs font-semibold text-slate-700 mb-1">NIP</label>
+              <input id="signerNipInput" type="text" class="w-full px-3 py-1.5 text-xs rounded-lg border border-slate-200" />
+            </div>
+          </div>
+          <button id="btnSaveSigner" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-800 text-white hover:bg-slate-900 transition">Simpan Penandatangan</button>
+        </div>
+
+        <!-- Backup JSON Section -->
+        <div class="rounded-xl border border-slate-200 p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h4 class="text-sm font-bold text-slate-900">Backup &amp; Restore Lokal (JSON)</h4>
+            <p class="text-xs text-slate-500">Unduh cadangan seluruh data bulanan, token &amp; PIN, atau pulihkan dari file JSON.</p>
+          </div>
+          <div class="flex items-center gap-2 shrink-0">
+            <button id="btnExportJSON" class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white hover:bg-slate-50">Unduh JSON</button>
+            <label class="px-3 py-1.5 rounded-lg text-xs font-semibold border border-brand-200 bg-brand-50 text-brand-700 hover:bg-brand-100 cursor-pointer">
+              Impor JSON
+              <input id="importJsonInput" type="file" accept=".json" class="hidden" />
+            </label>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- =================================================================== -->
+  <!-- MODAL: SWITCH ROLE (ADMIN ONLY PREVIEW)                             -->
+  <!-- =================================================================== -->
+  <div id="roleModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-sm p-3 sm:p-6">
+    <div class="bg-white rounded-2xl border border-slate-200 shadow-2xl w-full max-w-md max-h-[85vh] flex flex-col overflow-hidden animate-fade-in">
+      <div class="px-5 py-4 border-b border-slate-200 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Pratinjau Tampilan Prodi</h3>
+          <p class="text-xs text-slate-500">Khusus Super Admin untuk mengecek formulir tiap prodi</p>
+        </div>
+        <button id="btnCloseRoleModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100">
+          <i data-lucide="x" class="w-5 h-5"></i>
+        </button>
+      </div>
+      <div class="p-4 overflow-y-auto space-y-2">
+        <button id="btnSwitchToAdmin" class="w-full text-left px-4 py-3 rounded-xl border-2 border-brand-200 bg-brand-50 hover:bg-brand-100 transition flex items-center gap-3">
+          <div class="w-9 h-9 rounded-lg bg-brand-600 text-white flex items-center justify-center shrink-0">
+            <i data-lucide="shield-check" class="w-5 h-5"></i>
+          </div>
+          <div>
+            <p class="text-sm font-bold text-brand-900">Super Admin (Diklit RSSA)</p>
+            <p class="text-xs text-brand-700">Lihat semua prodi, log update, hak akses &amp; export PDF</p>
+          </div>
+        </button>
+        <p class="text-[11px] font-semibold uppercase tracking-wider text-slate-400 pt-2 px-1">Pratinjau Formulir per Prodi</p>
+        <div id="roleProdiList" class="grid grid-cols-1 gap-1.5"></div>
+      </div>
+    </div>
+  </div>
+
+  <!-- HIDDEN PDF RENDER CONTAINER -->
+  <div id="pdfRenderHost" class="fixed -left-[9999px] top-0 pointer-events-none" aria-hidden="true"></div>
+
+  <!-- TOAST NOTIFICATION -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-[60] flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    // =========================================================================
+    // CONSTANTS & MASTER DATA (FROM DRAFT MAMIN PPDS.pdf)
+    // =========================================================================
+    const PRODI_LIST = [
+      { id: 1,  name: 'IKA' },
+      { id: 2,  name: 'R. KABER/OBG' },
+      { id: 3,  name: 'R. 20 (MATA)' },
+      { id: 4,  name: 'R. 21 (THT)' },
+      { id: 5,  name: 'NEUROLOGI' },
+      { id: 6,  name: 'IPD' },
+      { id: 7,  name: 'RADIOLOGI IRD' },
+      { id: 8,  name: 'ANASTESI ( R 12)+ANASTESI IGD' },
+      { id: 9,  name: 'BEDAH IGD+BEDAH UMUM' },
+      { id: 10, name: 'LAB SENTRAL (PK)' },
+      { id: 11, name: 'PARU' },
+      { id: 12, name: 'UROLOGI' },
+      { id: 13, name: 'JANTUNG & P. DARAH' },
+      { id: 14, name: 'ORTOPHAEDI' },
+      { id: 15, name: 'BEDAH PLASTIK' },
+      { id: 16, name: 'KEDOKTERAN EMERGENSI (IGD)' },
+      { id: 17, name: 'KEDOKTERAN JIWA' },
+    ];
+
+    const MONTH_NAMES = [
+      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
+      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+    ];
+    const DAY_SHORT = ['Min', 'Sen', 'Sel', 'Rab', 'Kam', 'Jum', 'Sab'];
+
+    const STORAGE_KEY = 'mamin_ppds_rssa_v2';
+    const SUPABASE_KEY = 'mamin_ppds_supabase_cfg_v1';
+    const DEFAULT_ADMIN_PWD = 'rssa2026';
+
+    const DEFAULT_SIGNER = {
+      jabatan: 'Kabid Pendidikan, Penelitian dan Pengembangan',
+      nama: 'dr. RATRI ISTIQOMAH, Sp.KJ, MMRS',
+      pangkat: 'Pembina',
+      nip: 'NIP. 19860516 201101 2 012',
+    };
+
+    // =========================================================================
+    // RANDOM TOKEN & PIN HELPERS
+    // =========================================================================
+    function generateToken(len = 14) {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+      let out = '';
+      if (window.crypto && window.crypto.getRandomValues) {
+        const arr = new Uint32Array(len);
+        window.crypto.getRandomValues(arr);
+        for (let i = 0; i < len; i++) out += chars[arr[i] % chars.length];
+      } else {
+        for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      }
+      return out;
+    }
+
+    function generatePin(len = 4) {
+      let out = '';
+      for (let i = 0; i < len; i++) out += String(Math.floor(Math.random() * 10));
+      return out;
+    }
+
+    function createDefaultAccess() {
+      const map = {};
+      PRODI_LIST.forEach(p => {
+        map[p.id] = {
+          token: `p${String(p.id).padStart(2, '0')}-${generateToken(10)}`,
+          pin: String(1000 + p.id * 137).slice(-4),
+        };
+      });
+      return map;
+    }
+
+    // =========================================================================
+    // STATE
+    // =========================================================================
+    let state = {
+      year: 2026,
+      month: 11, // 0-indexed: 11 = Desember 2026
+      // Session & Access Control
+      authMode: 'login', // 'login' | 'admin' | 'prodi_locked' | 'prodi_pin' | 'denied'
+      adminAuthenticated: false,
+      activeView: 'admin', // 'admin' | 'prodi' (when adminAuthenticated, admin can preview prodi)
+      activeProdiId: 1,
+      deniedReason: '',
+      requirePinOnLink: true,
+      adminPassword: DEFAULT_ADMIN_PWD,
+      publicBaseUrl: '',
+      lockedPeriods: {}, // { '2026-12': true }
+      prodiAccess: createDefaultAccess(), // { 1: { token, pin }, ... }
+      // UI State
+      activeTab: 'rekap',
+      searchQuery: '',
+      statusFilter: 'all',
+      logProdiFilter: 'all',
+      unreadLogs: 0,
+      // Data
+      data: {},
+      logs: [],
+      signer: { ...DEFAULT_SIGNER },
+      isDemoSeeded: true,
+    };
+
+    let supabaseCfg = { url: '', key: '' };
+    let chartProdiInstance = null;
+    let chartDailyInstance = null;
+    let prodiDraftCounts = {};
+
+    // =========================================================================
+    // STORAGE HELPERS
+    // =========================================================================
+    function safeGetStorage(key) {
+      try { return localStorage.getItem(key); } catch (e) { return null; }
+    }
+    function safeSetStorage(key, val) {
+      try { localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function getPeriodKey(y = state.year, m = state.month) {
+      return `${y}-${String(m + 1).padStart(2, '0')}`;
+    }
+
+    function isPeriodLocked(period = getPeriodKey()) {
+      return Boolean(state.lockedPeriods[period]);
+    }
+
+    function getDaysInMonth(y = state.year, m = state.month) {
+      return new Date(y, m + 1, 0).getDate();
+    }
+
+    function isWeekend(y, m, day) {
+      const dow = new Date(y, m, day).getDay();
+      return dow === 0 || dow === 6;
+    }
+
+    function getDayName(y, m, day) {
+      return DAY_SHORT[new Date(y, m, day).getDay()];
+    }
+
+    function formatDateTime(iso) {
+      if (!iso) return '—';
+      const d = new Date(iso);
+      if (isNaN(d.getTime())) return '—';
+      return d.toLocaleString('id-ID', {
+        day: '2-digit', month: 'short', year: 'numeric',
+        hour: '2-digit', minute: '2-digit'
+      });
+    }
+
+    function escapeHtml(str) {
+      return String(str ?? '')
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+        .replace(/'/g, '&#39;');
+    }
+
+    function ensurePeriod(period = getPeriodKey()) {
+      if (!state.data[period]) state.data[period] = {};
+      PRODI_LIST.forEach(p => {
+        if (!state.data[period][p.id]) {
+          state.data[period][p.id] = { counts: {}, updatedBy: '', note: '', updatedAt: '' };
+        }
+      });
+      return state.data[period];
+    }
+
+    function getProdiRowTotal(period, prodiId) {
+      const entry = ensurePeriod(period)[prodiId];
+      const days = getDaysInMonth(...period.split('-').map((v, i) => i === 1 ? Number(v) - 1 : Number(v)));
+      let sum = 0;
+      for (let d = 1; d <= days; d++) sum += Number(entry.counts[d] || 0);
+      return sum;
+    }
+
+    function seedDemoData() {
+      const period = '2026-12';
+      ensurePeriod(period);
+      const demoProfiles = {
+        1: { base: 4, actor: 'dr. Rina (IKA)', note: 'Jaga malam bangsal & IGD anak' },
+        2: { base: 3, actor: 'dr. Dian (OBG)', note: 'Tim jaga R. Kaber' },
+        3: { base: 1, actor: 'dr. Adi (Mata)', note: 'Jaga on-site R. 20' },
+        6: { base: 5, actor: 'dr. Fajar (IPD)', note: 'Termasuk jaga IGD penyakit dalam' },
+        8: { base: 4, actor: 'dr. Yoga (Anastesi)', note: 'R. 12 + Anastesi IGD' },
+        9: { base: 6, actor: 'dr. Hendra (Bedah)', note: 'Bedah IGD + Bedah Umum' },
+        11: { base: 2, actor: 'dr. Maya (Paru)', note: 'Jaga malam paru' },
+        13: { base: 2, actor: 'dr. Arif (Jantung)', note: 'CVCU & IGD Jantung' },
+        16: { base: 4, actor: 'dr. Siska (EM)', note: 'Shift malam IGD' },
+      };
+      const days = 31;
+      const now = Date.now();
+      Object.entries(demoProfiles).forEach(([idStr, cfg], idx) => {
+        const pid = Number(idStr);
+        const counts = {};
+        for (let d = 1; d <= days; d++) {
+          const wknd = isWeekend(2026, 11, d);
+          counts[d] = Math.max(1, cfg.base + (wknd && pid !== 3 ? 1 : 0));
+        }
+        const ts = new Date(now - (idx + 1) * 3600 * 1000 * 3).toISOString();
+        state.data[period][pid] = {
+          counts,
+          updatedBy: cfg.actor,
+          note: cfg.note,
+          updatedAt: ts,
+        };
+      });
+      state.logs = [
+        {
+          id: 'seed-1',
+          period,
+          prodiId: 9,
+          prodiName: 'BEDAH IGD+BEDAH UMUM',
+          actor: 'dr. Hendra (Bedah)',
+          role: 'Prodi',
+          summary: 'Contoh simulasi pengisian awal 31 hari',
+          delta: 194,
+          totalAfter: 194,
+          note: 'Bedah IGD + Bedah Umum',
+          createdAt: new Date(now - 2 * 3600 * 1000).toISOString(),
+        },
+        {
+          id: 'seed-2',
+          period,
+          prodiId: 6,
+          prodiName: 'IPD',
+          actor: 'dr. Fajar (IPD)',
+          role: 'Prodi',
+          summary: 'Contoh simulasi pengisian awal 31 hari',
+          delta: 163,
+          totalAfter: 163,
+          note: 'Termasuk jaga IGD penyakit dalam',
+          createdAt: new Date(now - 5 * 3600 * 1000).toISOString(),
+        },
+      ];
+      state.unreadLogs = 2;
+      state.isDemoSeeded = true;
+    }
+
+    function loadLocalState() {
+      const savedCfg = safeGetStorage(SUPABASE_KEY);
+      if (savedCfg) {
+        try { supabaseCfg = JSON.parse(savedCfg); } catch (e) {}
+      }
+      // Migrate from v1 if present
+      const raw = safeGetStorage(STORAGE_KEY) || safeGetStorage('mamin_ppds_rssa_v1');
+      if (raw) {
+        try {
+          const parsed = JSON.parse(raw);
+          if (parsed && typeof parsed === 'object') {
+            state.data = parsed.data || {};
+            state.logs = Array.isArray(parsed.logs) ? parsed.logs : [];
+            state.signer = { ...DEFAULT_SIGNER, ...(parsed.signer || {}) };
+            state.unreadLogs = Number(parsed.unreadLogs || 0);
+            state.isDemoSeeded = Boolean(parsed.isDemoSeeded);
+            if (parsed.adminPassword) state.adminPassword = parsed.adminPassword;
+            if (typeof parsed.requirePinOnLink === 'boolean') state.requirePinOnLink = parsed.requirePinOnLink;
+            if (parsed.publicBaseUrl) state.publicBaseUrl = parsed.publicBaseUrl;
+            if (parsed.lockedPeriods) state.lockedPeriods = parsed.lockedPeriods;
+            if (parsed.prodiAccess) {
+              state.prodiAccess = { ...createDefaultAccess(), ...parsed.prodiAccess };
+            }
+          }
+        } catch (e) {}
+      } else {
+        seedDemoData();
+        saveLocalState();
+      }
+      ensurePeriod();
+    }
+
+    function saveLocalState() {
+      safeSetStorage(STORAGE_KEY, JSON.stringify({
+        data: state.data,
+        logs: state.logs.slice(0, 200),
+        signer: state.signer,
+        unreadLogs: state.unreadLogs,
+        isDemoSeeded: state.isDemoSeeded,
+        adminPassword: state.adminPassword,
+        requirePinOnLink: state.requirePinOnLink,
+        publicBaseUrl: state.publicBaseUrl,
+        lockedPeriods: state.lockedPeriods,
+        prodiAccess: state.prodiAccess,
+      }));
+    }
+
+    // =========================================================================
+    // SUPABASE REST SYNC
+    // =========================================================================
+    function isCloudEnabled() {
+      return Boolean(supabaseCfg.url && supabaseCfg.key && supabaseCfg.url.startsWith('https://'));
+    }
+
+    function supabaseHeaders() {
+      return {
+        'Content-Type': 'application/json',
+        'apikey': supabaseCfg.key,
+        'Authorization': `Bearer ${supabaseCfg.key}`,
+        'Prefer': 'return=representation,resolution=merge-duplicates',
+      };
+    }
+
+    async function cloudFetchAll(period) {
+      if (!isCloudEnabled()) return false;
+      try {
+        const base = supabaseCfg.url.replace(/\/+$/, '');
+        const [resEntries, resLogs, resAccess, resSettings] = await Promise.all([
+          fetch(`${base}/rest/v1/mamin_entries?period=eq.${encodeURIComponent(period)}`, { headers: supabaseHeaders() }),
+          fetch(`${base}/rest/v1/mamin_logs?period=eq.${encodeURIComponent(period)}&order=created_at.desc&limit=100`, { headers: supabaseHeaders() }),
+          fetch(`${base}/rest/v1/mamin_access`, { headers: supabaseHeaders() }),
+          fetch(`${base}/rest/v1/mamin_settings`, { headers: supabaseHeaders() }),
+        ]);
+        if (!resEntries.ok) throw new Error('Gagal membaca mamin_entries');
+        const entries = await resEntries.json();
+        ensurePeriod(period);
+        entries.forEach(row => {
+          state.data[period][row.prodi_id] = {
+            counts: row.counts || {},
+            updatedBy: row.updated_by || '',
+            note: row.note || '',
+            updatedAt: row.updated_at || '',
+          };
+        });
+        if (resLogs.ok) {
+          const logs = await resLogs.json();
+          state.logs = logs.map(l => ({
+            id: l.id,
+            period: l.period,
+            prodiId: l.prodi_id,
+            prodiName: l.prodi_name,
+            actor: l.actor,
+            role: l.role,
+            summary: l.summary,
+            delta: l.delta,
+            totalAfter: l.total_after,
+            note: l.note,
+            createdAt: l.created_at,
+          }));
+        }
+        if (resAccess.ok) {
+          const rows = await resAccess.json();
+          rows.forEach(r => {
+            if (r.prodi_id && r.token) {
+              state.prodiAccess[r.prodi_id] = { token: r.token, pin: r.pin || '0000' };
+            }
+          });
+        }
+        if (resSettings.ok) {
+          const rows = await resSettings.json();
+          rows.forEach(r => {
+            if (r.id === 'security' && r.value) {
+              if (r.value.adminPassword) state.adminPassword = r.value.adminPassword;
+              if (typeof r.value.requirePinOnLink === 'boolean') state.requirePinOnLink = r.value.requirePinOnLink;
+              if (r.value.publicBaseUrl) state.publicBaseUrl = r.value.publicBaseUrl;
+            }
+            if (r.id === 'locked_periods' && r.value) {
+              state.lockedPeriods = r.value;
+            }
+            if (r.id === 'signer' && r.value) {
+              state.signer = { ...DEFAULT_SIGNER, ...r.value };
+            }
+          });
+        }
+        state.isDemoSeeded = false;
+        saveLocalState();
+        updateCloudUI();
+        return true;
+      } catch (err) {
+        showToast('Gagal sinkronisasi Supabase: ' + err.message, 'error');
+        return false;
+      }
+    }
+
+    async function cloudUpsertEntry(period, prodiId, entry, logObj) {
+      if (!isCloudEnabled()) return;
+      try {
+        const base = supabaseCfg.url.replace(/\/+$/, '');
+        await fetch(`${base}/rest/v1/mamin_entries`, {
+          method: 'POST',
+          headers: supabaseHeaders(),
+          body: JSON.stringify({
+            id: `${period}_${prodiId}`,
+            period,
+            prodi_id: prodiId,
+            counts: entry.counts,
+            updated_by: entry.updatedBy,
+            note: entry.note,
+            updated_at: entry.updatedAt,
+          }),
+        });
+        if (logObj) {
+          await fetch(`${base}/rest/v1/mamin_logs`, {
+            method: 'POST',
+            headers: supabaseHeaders(),
+            body: JSON.stringify({
+              period: logObj.period,
+              prodi_id: logObj.prodiId,
+              prodi_name: logObj.prodiName,
+              actor: logObj.actor,
+              role: logObj.role,
+              summary: logObj.summary,
+              delta: logObj.delta,
+              total_after: logObj.totalAfter,
+              note: logObj.note,
+              created_at: logObj.createdAt,
+            }),
+          });
+        }
+      } catch (err) {
+        showToast('Tersimpan lokal, gagal kirim ke cloud: ' + err.message, 'error');
+      }
+    }
+
+    async function cloudSyncAccess(prodiId) {
+      if (!isCloudEnabled()) return;
+      try {
+        const base = supabaseCfg.url.replace(/\/+$/, '');
+        const list = prodiId ? [prodiId] : PRODI_LIST.map(p => p.id);
+        const payload = list.map(id => ({
+          prodi_id: id,
+          token: state.prodiAccess[id].token,
+          pin: state.prodiAccess[id].pin,
+          updated_at: new Date().toISOString(),
+        }));
+        await fetch(`${base}/rest/v1/mamin_access`, {
+          method: 'POST',
+          headers: supabaseHeaders(),
+          body: JSON.stringify(payload),
+        });
+      } catch (err) {}
+    }
+
+    async function cloudSyncSetting(settingId, valueObj) {
+      if (!isCloudEnabled()) return;
+      try {
+        const base = supabaseCfg.url.replace(/\/+$/, '');
+        await fetch(`${base}/rest/v1/mamin_settings`, {
+          method: 'POST',
+          headers: supabaseHeaders(),
+          body: JSON.stringify({
+            id: settingId,
+            value: valueObj,
+            updated_at: new Date().toISOString(),
+          }),
+        });
+      } catch (err) {}
+    }
+
+    function updateCloudUI() {
+      const badge = document.getElementById('cloudStatusBadge');
+      const modalBadge = document.getElementById('modalCloudStatus');
+      const refreshBtn = document.getElementById('btnRefreshCloud');
+      const banner = document.getElementById('demoBanner');
+
+      if (isCloudEnabled()) {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-emerald-500"></span> Cloud Aktif';
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-emerald-50 text-emerald-700 border border-emerald-200 shrink-0';
+        modalBadge.textContent = 'Terhubung ke Supabase';
+        modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+        refreshBtn.classList.remove('hidden');
+        banner.classList.add('hidden');
+      } else {
+        badge.innerHTML = '<span class="w-1.5 h-1.5 rounded-full bg-amber-500"></span> Lokal / Demo';
+        badge.className = 'hidden sm:inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-medium bg-amber-50 text-amber-700 border border-amber-200 shrink-0';
+        modalBadge.textContent = 'Belum Terhubung';
+        modalBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+        refreshBtn.classList.add('hidden');
+        banner.classList.toggle('hidden', state.authMode !== 'admin' || state.activeView !== 'admin');
+      }
+    }
+
+    // =========================================================================
+    // TOAST & CLIPBOARD
+    // =========================================================================
+    function showToast(message, type = 'success') {
+      const container = document.getElementById('toastContainer');
+      const el = document.createElement('div');
+      const palette = {
+        success: 'bg-slate-900 text-white border-slate-700',
+        error: 'bg-rose-600 text-white border-rose-500',
+        info: 'bg-brand-700 text-white border-brand-600',
+      }[type] || 'bg-slate-900 text-white';
+      el.className = `pointer-events-auto px-4 py-2.5 rounded-xl border shadow-lg text-xs font-medium flex items-center gap-2 max-w-sm animate-fade-in ${palette}`;
+      el.textContent = message;
+      container.appendChild(el);
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transition = 'opacity 0.25s';
+        setTimeout(() => el.remove(), 260);
+      }, 3200);
+    }
+
+    function copyText(text, successMsg = 'Tersalin ke clipboard!') {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        navigator.clipboard.writeText(text).then(() => showToast(successMsg)).catch(() => fallbackCopy(text, successMsg));
+      } else {
+        fallbackCopy(text, successMsg);
+      }
+    }
+    function fallbackCopy(text, successMsg) {
+      const ta = document.createElement('textarea');
+      ta.value = text;
+      ta.style.position = 'fixed';
+      ta.style.opacity = '0';
+      document.body.appendChild(ta);
+      ta.focus();
+      ta.select();
+      try {
+        document.execCommand('copy');
+        showToast(successMsg);
+      } catch (e) {
+        showToast('Tidak dapat menyalin otomatis', 'error');
+      }
+      ta.remove();
+    }
+
+    function getShareBaseUrl() {
+      if (state.publicBaseUrl && state.publicBaseUrl.startsWith('http')) {
+        return state.publicBaseUrl.split('?')[0].split('#')[0];
+      }
+      return window.location.href.split('#')[0].split('?')[0];
+    }
+
+    function buildProdiShareUrl(prodiId, period = getPeriodKey()) {
+      const access = state.prodiAccess[prodiId];
+      return `${getShareBaseUrl()}?token=${encodeURIComponent(access.token)}&bulan=${period}`;
+    }
+
+    function findProdiByToken(tok) {
+      if (!tok) return null;
+      for (const p of PRODI_LIST) {
+        if (state.prodiAccess[p.id]?.token === tok) return p;
+      }
+      return null;
+    }
+
+    // =========================================================================
+    // URL PARSING & ACCESS GATE ROUTING
+    // =========================================================================
+    function parseUrlParams() {
+      const params = new URLSearchParams(window.location.search);
+      const hashStr = window.location.hash.replace(/^#/, '');
+      const hashParams = new URLSearchParams(hashStr.includes('=') ? hashStr : '');
+      const bulan = params.get('bulan') || hashParams.get('bulan');
+      const token = params.get('token') || hashParams.get('token');
+      const legacyProdi = params.get('prodi') || hashParams.get('prodi');
+
+      if (bulan && /^\d{4}-\d{2}$/.test(bulan)) {
+        const [y, m] = bulan.split('-').map(Number);
+        if (y >= 2024 && y <= 2035 && m >= 1 && m <= 12) {
+          state.year = y;
+          state.month = m - 1;
+        }
+      }
+
+      if (token) {
+        const matched = findProdiByToken(token);
+        if (!matched) {
+          state.authMode = 'denied';
+          state.deniedReason = 'Token akses prodi tidak ditemukan atau sudah di-reset oleh Super Admin.';
+          return;
+        }
+        state.activeProdiId = matched.id;
+        state.authMode = state.requirePinOnLink ? 'prodi_pin' : 'prodi_locked';
+        return;
+      }
+
+      // Block direct guessing via ?prodi=3 without token
+      if (legacyProdi) {
+        state.authMode = 'denied';
+        state.deniedReason = 'Tautan lama (?prodi=...) dinonaktifkan demi keamanan. Mintalah tautan bertoken rahasia dari Admin Diklit RSUD Dr. Saiful Anwar.';
+        return;
+      }
+
+      // Default entry: Admin Login Gate
+      state.authMode = 'login';
+    }
+
+    function populateSelectors() {
+      document.getElementById('selectMonth').innerHTML = MONTH_NAMES.map((n, i) => `<option value="${i}">${n}</option>`).join('');
+      document.getElementById('selectYear').innerHTML = [2025, 2026, 2027, 2028, 2029, 2030].map(y => `<option value="${y}">${y}</option>`).join('');
+      document.getElementById('filterLogProdi').innerHTML = `<option value="all">Semua Prodi</option>` +
+        PRODI_LIST.map(p => `<option value="${p.id}">${p.id}. ${escapeHtml(p.name)}</option>`).join('');
+      document.getElementById('pinGateProdiSelect').innerHTML = PRODI_LIST.map(p =>
+        `<option value="${p.id}">${p.id}. ${escapeHtml(p.name)}</option>`
+      ).join('');
+    }
+
+    // =========================================================================
+    // MASTER RENDER (ENFORCES STRICT UI ISOLATION)
+    // =========================================================================
+    function renderAll() {
+      ensurePeriod();
+      const loginGate = document.getElementById('loginGate');
+      const pinGate = document.getElementById('prodiPinGate');
+      const deniedGate = document.getElementById('accessDeniedGate');
+      const appShell = document.getElementById('appShell');
+
+      loginGate.classList.add('hidden');
+      pinGate.classList.add('hidden');
+      deniedGate.classList.add('hidden');
+      appShell.classList.add('hidden');
+
+      if (state.authMode === 'login') {
+        loginGate.classList.remove('hidden');
+        document.getElementById('adminDefaultHint').classList.toggle('hidden', state.adminPassword !== DEFAULT_ADMIN_PWD);
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (state.authMode === 'denied') {
+        deniedGate.classList.remove('hidden');
+        document.getElementById('accessDeniedReason').textContent = state.deniedReason;
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      if (state.authMode === 'prodi_pin') {
+        pinGate.classList.remove('hidden');
+        const prodi = PRODI_LIST.find(p => p.id === state.activeProdiId) || PRODI_LIST[0];
+        const cameFromManualLogin = !new URLSearchParams(window.location.search).get('token');
+        document.getElementById('pinGateSelectWrapper').classList.toggle('hidden', !cameFromManualLogin);
+        document.getElementById('btnBackToAdminLogin').classList.toggle('hidden', !cameFromManualLogin);
+        document.getElementById('pinGateProdiSelect').value = String(prodi.id);
+        document.getElementById('pinGateProdiName').textContent = cameFromManualLogin ? 'Portal Input Prodi' : `${prodi.id}. ${prodi.name}`;
+        document.getElementById('pinGatePeriod').textContent = `Bulan ${MONTH_NAMES[state.month]} ${state.year}`;
+        document.getElementById('prodiPinError').classList.add('hidden');
+        document.getElementById('prodiPinInput').value = '';
+        if (window.lucide) lucide.createIcons();
+        return;
+      }
+
+      // Authenticated Admin OR Verified Locked Prodi
+      appShell.classList.remove('hidden');
+      document.getElementById('selectMonth').value = String(state.month);
+      document.getElementById('selectYear').value = String(state.year);
+
+      const isAdmin = state.authMode === 'admin' && state.adminAuthenticated;
+      const adminView = document.getElementById('adminView');
+      const prodiView = document.getElementById('prodiView');
+      const adminTabsBar = document.getElementById('adminTabsBar');
+      const btnRoleBadge = document.getElementById('btnRoleBadge');
+      const btnOpenSettings = document.getElementById('btnOpenSettings');
+      const btnLogout = document.getElementById('btnLogout');
+      const prodiLockedBadge = document.getElementById('prodiLockedBadge');
+      const btnBackToAdmin = document.getElementById('btnBackToAdmin');
+
+      if (isAdmin) {
+        prodiLockedBadge.classList.add('hidden');
+        btnRoleBadge.classList.remove('hidden');
+        btnOpenSettings.classList.remove('hidden');
+        btnLogout.classList.remove('hidden');
+
+        if (state.activeView === 'admin') {
+          adminView.classList.remove('hidden');
+          adminTabsBar.classList.remove('hidden');
+          prodiView.classList.add('hidden');
+          document.getElementById('roleBadgeLabel').textContent = 'Super Admin';
+          renderLockPeriodButton();
+          renderKPIs();
+          renderActiveTab();
+          renderSignerPreview();
+        } else {
+          // Admin previewing a Prodi form
+          adminView.classList.add('hidden');
+          adminTabsBar.classList.add('hidden');
+          prodiView.classList.remove('hidden');
+          btnBackToAdmin.classList.remove('hidden');
+          const prodi = PRODI_LIST.find(p => p.id === state.activeProdiId) || PRODI_LIST[0];
+          document.getElementById('roleBadgeLabel').textContent = `Preview: ${prodi.name}`;
+          renderProdiView();
+        }
+      } else {
+        // STRICT LOCKED PRODI MODE: ZERO ADMIN CONTROLS VISIBLE
+        adminView.classList.add('hidden');
+        adminTabsBar.classList.add('hidden');
+        btnRoleBadge.classList.add('hidden');
+        btnOpenSettings.classList.add('hidden');
+        btnLogout.classList.add('hidden');
+        btnBackToAdmin.classList.add('hidden');
+        prodiLockedBadge.classList.remove('hidden');
+        prodiView.classList.remove('hidden');
+        const prodi = PRODI_LIST.find(p => p.id === state.activeProdiId) || PRODI_LIST[0];
+        document.getElementById('prodiLockedLabel').textContent = prodi.name;
+        renderProdiView();
+      }
+
+      updateCloudUI();
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function renderLockPeriodButton() {
+      const btn = document.getElementById('btnToggleLockPeriod');
+      const lbl = document.getElementById('lockPeriodLabel');
+      const locked = isPeriodLocked();
+      if (locked) {
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-rose-200 bg-rose-50 text-rose-700 hover:bg-rose-100 transition whitespace-nowrap';
+        btn.innerHTML = `<i data-lucide="lock" class="w-3.5 h-3.5"></i> <span>Terkunci</span>`;
+      } else {
+        btn.className = 'inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition whitespace-nowrap';
+        btn.innerHTML = `<i data-lucide="unlock" class="w-3.5 h-3.5"></i> <span>Kunci Bulan</span>`;
+      }
+      if (lbl) lbl.textContent = locked ? 'Terkunci' : 'Kunci Bulan';
+    }
+
+    function renderActiveTab() {
+      document.querySelectorAll('.tab-panel').forEach(el => el.classList.add('hidden'));
+      const target = document.getElementById(`tab-${state.activeTab}`);
+      if (target) target.classList.remove('hidden');
+
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        const isActive = btn.dataset.tab === state.activeTab;
+        btn.className = `admin-tab px-3 py-1.5 rounded-lg text-xs sm:text-sm font-semibold flex items-center gap-1.5 transition whitespace-nowrap ${
+          isActive
+            ? 'bg-brand-600 text-white shadow-sm'
+            : 'text-slate-600 hover:bg-slate-200/70 hover:text-slate-900'
+        }`;
+      });
+
+      const badge = document.getElementById('unreadLogBadge');
+      if (state.unreadLogs > 0) {
+        badge.textContent = state.unreadLogs > 99 ? '99+' : String(state.unreadLogs);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+
+      if (state.activeTab === 'rekap') renderMatrixTable();
+      if (state.activeTab === 'grafik') renderCharts();
+      if (state.activeTab === 'share') renderShareGrid();
+      if (state.activeTab === 'log') renderActivityLog();
+    }
+
+    function renderKPIs() {
+      const period = getPeriodKey();
+      const days = getDaysInMonth();
+      const pData = ensurePeriod(period);
+      let grandTotal = 0;
+      let filledCount = 0;
+      const dailyTotals = Array(days).fill(0);
+
+      PRODI_LIST.forEach(p => {
+        let rowSum = 0;
+        for (let d = 1; d <= days; d++) {
+          const val = Number(pData[p.id].counts[d] || 0);
+          rowSum += val;
+          dailyTotals[d - 1] += val;
+        }
+        grandTotal += rowSum;
+        if (rowSum > 0) filledCount++;
+      });
+
+      const avgDay = days > 0 ? (grandTotal / days) : 0;
+      let peakVal = 0;
+      let peakDay = 0;
+      dailyTotals.forEach((v, i) => {
+        if (v > peakVal) { peakVal = v; peakDay = i + 1; }
+      });
+
+      document.getElementById('kpiTotalPorsi').textContent = grandTotal.toLocaleString('id-ID');
+      document.getElementById('kpiPeriodeLabel').textContent = `Bulan ${MONTH_NAMES[state.month]} ${state.year}${isPeriodLocked(period) ? ' • Terkunci' : ''}`;
+      document.getElementById('kpiProdiFilled').textContent = `${filledCount} / ${PRODI_LIST.length}`;
+      document.getElementById('kpiProgressBar').style.width = `${Math.round((filledCount / PRODI_LIST.length) * 100)}%`;
+      document.getElementById('kpiAvgDay').textContent = avgDay.toFixed(1).replace('.', ',');
+      document.getElementById('kpiPeakDay').textContent = peakDay > 0 ? `Puncak: Tgl ${peakDay} (${peakVal} porsi)` : 'Puncak: —';
+
+      const periodLogs = state.logs.filter(l => l.period === period);
+      document.getElementById('kpiLastUpdateCount').textContent = String(periodLogs.length);
+      document.getElementById('kpiLastUpdateInfo').textContent = periodLogs.length > 0
+        ? `${periodLogs[0].prodiName} • ${formatDateTime(periodLogs[0].createdAt)}`
+        : 'Belum ada aktivitas baru';
+    }
+
+    function renderMatrixTable() {
+      const period = getPeriodKey();
+      const days = getDaysInMonth();
+      const pData = ensurePeriod(period);
+      const q = state.searchQuery.trim().toLowerCase();
+
+      let h1 = `<tr>
+        <th rowspan="3" class="sticky-head-no bg-slate-800 px-2 py-2 text-center font-bold border-r border-slate-700 w-[40px] min-w-[40px]">NO</th>
+        <th rowspan="3" class="sticky-head-name bg-slate-800 px-3 py-2 text-left font-bold border-r border-slate-700 min-w-[210px] w-[210px]">RUANG / PRODI</th>
+        <th colspan="${days}" class="px-2 py-1.5 text-center font-bold border-b border-slate-700">TANGGAL (${MONTH_NAMES[state.month].toUpperCase()} ${state.year})</th>
+        <th rowspan="3" class="px-3 py-2 text-center font-bold border-l border-slate-700 bg-slate-900 min-w-[68px]">TOTAL</th>
+      </tr>`;
+
+      let h2 = `<tr>`;
+      let h3 = `<tr>`;
+      for (let d = 1; d <= days; d++) {
+        const wknd = isWeekend(state.year, state.month, d);
+        h2 += `<th class="px-1 py-1 text-center font-semibold border-r border-b border-slate-700 min-w-[38px] ${wknd ? 'bg-amber-900/60 text-amber-100' : 'bg-slate-800'}">${d}</th>`;
+        h3 += `<th class="px-1 py-0.5 text-center text-[10px] font-medium border-r border-slate-700 ${wknd ? 'bg-amber-900/40 text-amber-200' : 'bg-slate-700 text-slate-200'}" title="${getDayName(state.year, state.month, d)}">M</th>`;
+      }
+      h2 += `</tr>`;
+      h3 += `</tr>`;
+      document.getElementById('matrixThead').innerHTML = h1 + h2 + h3;
+
+      const filtered = PRODI_LIST.filter(p => {
+        if (q && !p.name.toLowerCase().includes(q)) return false;
+        const total = getProdiRowTotal(period, p.id);
+        if (state.statusFilter === 'filled' && total === 0) return false;
+        if (state.statusFilter === 'empty' && total > 0) return false;
+        return true;
+      });
+
+      const colTotals = Array(days).fill(0);
+      let grandTotal = 0;
+      PRODI_LIST.forEach(p => {
+        for (let d = 1; d <= days; d++) {
+          const val = Number(pData[p.id].counts[d] || 0);
+          colTotals[d - 1] += val;
+          grandTotal += val;
+        }
+      });
+
+      if (filtered.length === 0) {
+        document.getElementById('matrixTbody').innerHTML = `<tr><td colspan="${days + 3}" class="py-8 text-center text-slate-400">Tidak ada prodi yang cocok dengan filter.</td></tr>`;
+      } else {
+        document.getElementById('matrixTbody').innerHTML = filtered.map((p, idx) => {
+          const entry = pData[p.id];
+          let rowSum = 0;
+          const rowBg = idx % 2 === 0 ? 'bg-white' : 'bg-slate-50/70';
+
+          let cells = '';
+          for (let d = 1; d <= days; d++) {
+            const val = Number(entry.counts[d] || 0);
+            rowSum += val;
+            const wknd = isWeekend(state.year, state.month, d);
+            const cellStyle = val > 0
+              ? (wknd ? 'bg-amber-50 text-amber-900 font-semibold' : 'bg-brand-50/70 text-brand-900 font-semibold')
+              : (wknd ? 'bg-amber-50/30 text-slate-400' : 'text-slate-400');
+            cells += `<td class="border-r border-slate-200 p-0 ${cellStyle}">
+              <input type="number" min="0" max="99" value="${val === 0 ? '' : val}" placeholder="0"
+                data-prodi="${p.id}" data-day="${d}"
+                class="cell-input w-full h-9 text-center text-xs bg-transparent focus:bg-white focus:outline-none focus:ring-2 focus:ring-inset focus:ring-brand-500 transition" />
+            </td>`;
+          }
+
+          const statusDot = rowSum > 0
+            ? `<span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0" title="Sudah mengisi"></span>`
+            : `<span class="w-2 h-2 rounded-full bg-slate-300 shrink-0" title="Belum mengisi"></span>`;
+
+          return `<tr class="${rowBg} hover:bg-brand-50/30 transition">
+            <td class="sticky-col-no ${rowBg} px-2 py-2 text-center font-semibold text-slate-600 border-r border-slate-200">${p.id}</td>
+            <td class="sticky-col-name ${rowBg} px-2.5 py-1.5 border-r border-slate-200">
+              <div class="flex items-center justify-between gap-1.5">
+                <div class="flex items-center gap-1.5 min-w-0">
+                  ${statusDot}
+                  <span class="font-semibold text-slate-800 truncate" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</span>
+                </div>
+                <div class="flex items-center gap-0.5 shrink-0">
+                  <button data-action="open-prodi" data-prodi="${p.id}" title="Pratinjau Form Prodi" class="p-1 rounded text-slate-400 hover:text-brand-700 hover:bg-brand-50">
+                    <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+                  </button>
+                  <button data-action="copy-link" data-prodi="${p.id}" title="Salin Link Token Prodi" class="p-1 rounded text-slate-400 hover:text-emerald-700 hover:bg-emerald-50">
+                    <i data-lucide="link" class="w-3.5 h-3.5"></i>
+                  </button>
+                </div>
+              </div>
+              ${entry.updatedBy ? `<div class="text-[10px] text-slate-400 truncate pl-3.5">${escapeHtml(entry.updatedBy)}</div>` : ''}
+            </td>
+            ${cells}
+            <td class="px-2 py-2 text-center font-extrabold text-slate-900 bg-slate-100/80 border-l border-slate-300" id="row-total-${p.id}">${rowSum}</td>
+          </tr>`;
+        }).join('');
+      }
+
+      let f1 = `<tr class="bg-slate-100 font-bold text-slate-900 border-t-2 border-slate-300">
+        <td colspan="2" class="sticky-foot-label bg-slate-100 px-3 py-2 text-right border-r border-slate-300">JUMLAH :</td>`;
+      colTotals.forEach((t, i) => {
+        f1 += `<td class="px-1 py-2 text-center border-r border-slate-200">${t}</td>`;
+      });
+      f1 += `<td class="px-2 py-2 text-center bg-slate-200 border-l border-slate-300 font-extrabold">${grandTotal}</td></tr>`;
+
+      let f2 = `<tr class="bg-brand-800 text-white font-bold">
+        <td colspan="2" class="sticky-foot-label bg-brand-800 px-3 py-2 text-right border-r border-brand-700">JUMLAH PERTANGGAL</td>
+        <td colspan="${days}" class="px-3 py-2 text-center text-sm tracking-wide">${grandTotal.toLocaleString('id-ID')} porsi</td>
+        <td class="px-2 py-2 bg-brand-900 text-center">—</td>
+      </tr>`;
+
+      document.getElementById('matrixTfoot').innerHTML = f1 + f2;
+
+      document.querySelectorAll('#matrixTbody .cell-input').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const pid = Number(e.target.dataset.prodi);
+          const day = Number(e.target.dataset.day);
+          const newVal = Math.max(0, Math.min(999, parseInt(e.target.value, 10) || 0));
+          handleAdminCellChange(pid, day, newVal);
+        });
+      });
+
+      document.querySelectorAll('#matrixTbody [data-action="open-prodi"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeView = 'prodi';
+          state.activeProdiId = Number(btn.dataset.prodi);
+          renderAll();
+        });
+      });
+      document.querySelectorAll('#matrixTbody [data-action="copy-link"]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const pid = Number(btn.dataset.prodi);
+          const p = PRODI_LIST.find(x => x.id === pid);
+          const pin = state.prodiAccess[pid].pin;
+          copyText(buildProdiShareUrl(pid), `Link token ${p.name} (PIN: ${pin}) disalin!`);
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function handleAdminCellChange(prodiId, day, newVal) {
+      const period = getPeriodKey();
+      const entry = ensurePeriod(period)[prodiId];
+      const oldVal = Number(entry.counts[day] || 0);
+      if (oldVal === newVal) return;
+
+      entry.counts[day] = newVal;
+      entry.updatedBy = entry.updatedBy || 'Super Admin';
+      entry.updatedAt = new Date().toISOString();
+
+      const prodi = PRODI_LIST.find(p => p.id === prodiId);
+      const totalAfter = getProdiRowTotal(period, prodiId);
+      const logObj = {
+        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        period,
+        prodiId,
+        prodiName: prodi.name,
+        actor: 'Super Admin',
+        role: 'Admin',
+        summary: `Tgl ${day}: ${oldVal} → ${newVal} porsi`,
+        delta: newVal - oldVal,
+        totalAfter,
+        note: 'Edit langsung di tabel rekap',
+        createdAt: entry.updatedAt,
+      };
+      state.logs.unshift(logObj);
+      state.isDemoSeeded = false;
+      saveLocalState();
+      cloudUpsertEntry(period, prodiId, entry, logObj);
+      renderKPIs();
+      renderMatrixTable();
+    }
+
+    function renderSignerPreview() {
+      document.getElementById('previewSignerJabatan').textContent = state.signer.jabatan;
+      document.getElementById('previewSignerNama').textContent = state.signer.nama;
+      document.getElementById('previewSignerPangkat').textContent = state.signer.pangkat;
+      document.getElementById('previewSignerNip').textContent = state.signer.nip;
+    }
+
+    // =========================================================================
+    // RENDER: CHARTS
+    // =========================================================================
+    function renderCharts() {
+      if (typeof Chart === 'undefined') return;
+      const period = getPeriodKey();
+      const days = getDaysInMonth();
+      const pData = ensurePeriod(period);
+      document.getElementById('chartDaysCount').textContent = String(days);
+
+      const labelsProdi = PRODI_LIST.map(p => p.name.length > 18 ? p.name.slice(0, 18) + '…' : p.name);
+      const valuesProdi = PRODI_LIST.map(p => getProdiRowTotal(period, p.id));
+
+      const labelsDay = Array.from({ length: days }, (_, i) => String(i + 1));
+      const valuesDay = labelsDay.map((_, idx) => {
+        const d = idx + 1;
+        return PRODI_LIST.reduce((acc, p) => acc + Number(pData[p.id].counts[d] || 0), 0);
+      });
+
+      if (chartProdiInstance) chartProdiInstance.destroy();
+      if (chartDailyInstance) chartDailyInstance.destroy();
+
+      chartProdiInstance = new Chart(document.getElementById('chartProdi').getContext('2d'), {
+        type: 'bar',
+        data: {
+          labels: labelsProdi,
+          datasets: [{
+            label: 'Total Porsi',
+            data: valuesProdi,
+            backgroundColor: valuesProdi.map(v => v > 0 ? '#0369a1' : '#e2e8f0'),
+            borderRadius: 6,
+          }]
+        },
+        options: {
+          indexAxis: 'y',
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            x: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            y: { grid: { display: false }, ticks: { font: { size: 10 } } }
+          }
+        }
+      });
+
+      chartDailyInstance = new Chart(document.getElementById('chartDaily').getContext('2d'), {
+        type: 'line',
+        data: {
+          labels: labelsDay,
+          datasets: [{
+            label: 'Porsi / Malam',
+            data: valuesDay,
+            borderColor: '#0284c7',
+            backgroundColor: 'rgba(2, 132, 199, 0.12)',
+            fill: true,
+            tension: 0.3,
+            pointRadius: 3,
+            pointBackgroundColor: '#0369a1',
+          }]
+        },
+        options: {
+          responsive: true,
+          maintainAspectRatio: false,
+          plugins: { legend: { display: false } },
+          scales: {
+            y: { beginAtZero: true, grid: { color: '#f1f5f9' } },
+            x: { grid: { display: false } }
+          }
+        }
+      });
+    }
+
+    // =========================================================================
+    // RENDER: SHARE & ACCESS MANAGEMENT GRID
+    // =========================================================================
+    function renderShareGrid() {
+      const period = getPeriodKey();
+      const pData = ensurePeriod(period);
+      const grid = document.getElementById('shareProdiGrid');
+      const base = getShareBaseUrl();
+
+      document.getElementById('toggleRequirePin').checked = state.requirePinOnLink;
+      document.getElementById('localHostWarn').classList.toggle('hidden', !base.startsWith('file://'));
+
+      grid.innerHTML = PRODI_LIST.map(p => {
+        const total = getProdiRowTotal(period, p.id);
+        const entry = pData[p.id];
+        const acc = state.prodiAccess[p.id];
+        const url = buildProdiShareUrl(p.id, period);
+        const pinLine = state.requirePinOnLink ? `\nPIN Akses: ${acc.pin}` : '';
+        const waText = `Yth. Koordinator PPDS ${p.name},\nMohon mengisi/memperbarui permintaan makan malam PPDS bulan ${MONTH_NAMES[state.month]} ${state.year} melalui tautan khusus berikut:\n${url}${pinLine}\n\nMohon tidak membagikan link/PIN ini ke prodi lain. Terima kasih. — Diklit RSUD Dr. Saiful Anwar`;
+
+        return `<div class="rounded-xl border ${total > 0 ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200 bg-white'} p-3.5 flex flex-col justify-between gap-3">
+          <div class="space-y-2">
+            <div class="flex items-start justify-between gap-2">
+              <div class="min-w-0">
+                <span class="text-[10px] font-bold text-slate-400">NO. ${p.id}</span>
+                <h4 class="text-xs sm:text-sm font-bold text-slate-900 truncate" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</h4>
+              </div>
+              <span class="px-2 py-0.5 rounded-full text-[11px] font-bold shrink-0 ${total > 0 ? 'bg-emerald-100 text-emerald-800' : 'bg-slate-100 text-slate-500'}">${total} porsi</span>
+            </div>
+
+            <div class="flex items-center gap-2 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+              <span class="text-[10px] font-semibold text-slate-500 shrink-0">PIN:</span>
+              <input type="text" maxlength="10" value="${escapeHtml(acc.pin)}" data-edit-pin="${p.id}" class="w-16 text-xs font-bold font-mono text-slate-800 bg-white border border-slate-200 rounded px-1.5 py-0.5 focus:outline-none focus:ring-1 focus:ring-brand-500" />
+              <span class="text-[10px] text-slate-400 truncate font-mono flex-1" title="Token: ${escapeHtml(acc.token)}">…${escapeHtml(acc.token.slice(-6))}</span>
+              <button data-share="regen" data-prodi="${p.id}" title="Buat Ulang Token Rahasia" class="p-1 rounded text-slate-400 hover:text-amber-700 hover:bg-amber-50">
+                <i data-lucide="refresh-cw" class="w-3 h-3"></i>
+              </button>
+            </div>
+
+            <p class="text-[11px] text-slate-500 truncate">
+              ${entry.updatedAt ? `Update: ${formatDateTime(entry.updatedAt)}` : 'Belum ada kiriman bulan ini'}
+            </p>
+          </div>
+          <div class="flex items-center gap-1.5">
+            <button data-share="open" data-prodi="${p.id}" class="flex-1 inline-flex items-center justify-center gap-1 px-2 py-1.5 rounded-lg text-[11px] font-semibold bg-brand-600 text-white hover:bg-brand-700 transition">
+              <i data-lucide="eye" class="w-3 h-3"></i> Pratinjau
+            </button>
+            <button data-share="link" data-prodi="${p.id}" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition" title="Salin Link Token">
+              <i data-lucide="link" class="w-3 h-3"></i> Link
+            </button>
+            <button data-share="wa" data-wa="${encodeURIComponent(waText)}" class="inline-flex items-center justify-center gap-1 px-2.5 py-1.5 rounded-lg text-[11px] font-semibold border border-emerald-200 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 transition" title="Salin Pesan WA + PIN">
+              <i data-lucide="message-circle" class="w-3 h-3"></i> WA
+            </button>
+          </div>
+        </div>`;
+      }).join('');
+
+      grid.querySelectorAll('[data-edit-pin]').forEach(inp => {
+        inp.addEventListener('change', (e) => {
+          const pid = Number(e.target.dataset.editPin);
+          const newPin = e.target.value.trim();
+          if (newPin.length < 4) {
+            showToast('PIN minimal 4 karakter.', 'error');
+            e.target.value = state.prodiAccess[pid].pin;
+            return;
+          }
+          state.prodiAccess[pid].pin = newPin;
+          saveLocalState();
+          cloudSyncAccess(pid);
+          showToast(`PIN ${PRODI_LIST.find(x => x.id === pid).name} diperbarui.`);
+          renderShareGrid();
+        });
+      });
+
+      grid.querySelectorAll('[data-share="regen"]').forEach(b => {
+        b.addEventListener('click', () => {
+          const pid = Number(b.dataset.prodi);
+          state.prodiAccess[pid].token = `p${String(pid).padStart(2, '0')}-${generateToken(10)}`;
+          saveLocalState();
+          cloudSyncAccess(pid);
+          showToast(`Token baru dibuat untuk ${PRODI_LIST.find(x => x.id === pid).name}. Link lama otomatis tidak berlaku.`);
+          renderShareGrid();
+        });
+      });
+
+      grid.querySelectorAll('[data-share="open"]').forEach(b => {
+        b.addEventListener('click', () => {
+          state.activeView = 'prodi';
+          state.activeProdiId = Number(b.dataset.prodi);
+          renderAll();
+        });
+      });
+
+      grid.querySelectorAll('[data-share="link"]').forEach(b => {
+        b.addEventListener('click', () => {
+          const p = PRODI_LIST.find(x => x.id === Number(b.dataset.prodi));
+          copyText(buildProdiShareUrl(p.id), `Link token ${p.name} disalin!`);
+        });
+      });
+
+      grid.querySelectorAll('[data-share="wa"]').forEach(b => {
+        b.addEventListener('click', () => {
+          copyText(decodeURIComponent(b.dataset.wa), 'Pesan WhatsApp + Link Token + PIN disalin!');
+        });
+      });
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // RENDER: ACTIVITY LOG
+    // =========================================================================
+    function renderActivityLog() {
+      const container = document.getElementById('activityLogList');
+      const period = getPeriodKey();
+      const filtered = state.logs.filter(l => {
+        if (l.period !== period) return false;
+        if (state.logProdiFilter !== 'all' && String(l.prodiId) !== state.logProdiFilter) return false;
+        return true;
+      });
+
+      if (filtered.length === 0) {
+        container.innerHTML = `<div class="p-8 text-center text-xs text-slate-400">Belum ada riwayat isian atau update pada bulan ${MONTH_NAMES[state.month]} ${state.year}.</div>`;
+        return;
+      }
+
+      container.innerHTML = filtered.map(l => {
+        const isProdi = l.role === 'Prodi';
+        const deltaBadge = l.delta > 0
+          ? `<span class="px-1.5 py-0.5 rounded bg-emerald-50 text-emerald-700 font-bold text-[10px]">+${l.delta}</span>`
+          : l.delta < 0
+            ? `<span class="px-1.5 py-0.5 rounded bg-rose-50 text-rose-700 font-bold text-[10px]">${l.delta}</span>`
+            : `<span class="px-1.5 py-0.5 rounded bg-slate-100 text-slate-600 font-bold text-[10px]">0</span>`;
+
+        return `<div class="px-4 sm:px-5 py-3.5 hover:bg-slate-50 transition flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div class="flex items-start gap-3 min-w-0">
+            <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0 ${isProdi ? 'bg-brand-100 text-brand-700' : 'bg-slate-200 text-slate-700'}">
+              <i data-lucide="${isProdi ? 'user-check' : 'shield'}" class="w-4 h-4"></i>
+            </div>
+            <div class="min-w-0">
+              <div class="flex flex-wrap items-center gap-1.5">
+                <span class="text-xs font-bold text-slate-900">${escapeHtml(l.prodiName)}</span>
+                <span class="text-[10px] font-semibold px-1.5 py-0.5 rounded ${isProdi ? 'bg-brand-50 text-brand-700' : 'bg-slate-100 text-slate-600'}">${escapeHtml(l.role)}</span>
+                ${deltaBadge}
+              </div>
+              <p class="text-xs text-slate-700 mt-0.5">${escapeHtml(l.summary)}</p>
+              <p class="text-[11px] text-slate-500 mt-0.5">Oleh: <strong>${escapeHtml(l.actor)}</strong>${l.note ? ` • “${escapeHtml(l.note)}”` : ''}</p>
+            </div>
+          </div>
+          <div class="text-left sm:text-right shrink-0 pl-11 sm:pl-0">
+            <div class="text-xs font-bold text-slate-800">Total: ${l.totalAfter} porsi</div>
+            <div class="text-[11px] text-slate-400">${formatDateTime(l.createdAt)}</div>
+          </div>
+        </div>`;
+      }).join('');
+
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // RENDER: PRODI VIEW
+    // =========================================================================
+    function renderProdiView() {
+      const period = getPeriodKey();
+      const days = getDaysInMonth();
+      const locked = isPeriodLocked(period) && state.authMode !== 'admin';
+      const prodi = PRODI_LIST.find(p => p.id === state.activeProdiId) || PRODI_LIST[0];
+      const entry = ensurePeriod(period)[prodi.id];
+
+      prodiDraftCounts = {};
+      for (let d = 1; d <= days; d++) prodiDraftCounts[d] = Number(entry.counts[d] || 0);
+
+      document.getElementById('prodiPeriodLockedBanner').classList.toggle('hidden', !isPeriodLocked(period));
+      document.getElementById('prodiQuickFillBar').classList.toggle('hidden', locked);
+      document.getElementById('prodiSenderName').disabled = locked;
+      document.getElementById('prodiNoteInput').disabled = locked;
+      document.getElementById('btnProdiSave').disabled = locked;
+
+      document.getElementById('prodiViewName').textContent = `${prodi.id}. ${prodi.name}`;
+      document.getElementById('prodiViewPeriod').textContent = `Bulan ${MONTH_NAMES[state.month]} ${state.year} • RSUD Dr. Saiful Anwar Prov. Jatim`;
+      document.getElementById('prodiSenderName').value = entry.updatedBy || '';
+      document.getElementById('prodiNoteInput').value = entry.note || '';
+      document.getElementById('prodiLastSavedText').textContent = entry.updatedAt
+        ? `Terakhir dikirim: ${formatDateTime(entry.updatedAt)}`
+        : 'Belum ada kiriman bulan ini';
+
+      renderProdiDaysGrid(locked);
+    }
+
+    function renderProdiDaysGrid(locked = isPeriodLocked() && state.authMode !== 'admin') {
+      const days = getDaysInMonth();
+      const grid = document.getElementById('prodiDaysGrid');
+      let sum = 0;
+
+      grid.innerHTML = Array.from({ length: days }, (_, i) => {
+        const d = i + 1;
+        const val = Number(prodiDraftCounts[d] || 0);
+        sum += val;
+        const wknd = isWeekend(state.year, state.month, d);
+        const dayName = getDayName(state.year, state.month, d);
+
+        return `<div class="rounded-xl border p-2 transition ${wknd ? 'bg-amber-50/70 border-amber-200' : (val > 0 ? 'bg-brand-50/40 border-brand-200' : 'bg-white border-slate-200')}">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-xs font-extrabold ${wknd ? 'text-amber-900' : 'text-slate-800'}">Tgl ${d}</span>
+            <span class="text-[10px] font-semibold ${wknd ? 'text-amber-700' : 'text-slate-400'}">${dayName}</span>
+          </div>
+          <div class="flex items-center gap-1">
+            <button data-step="-1" data-day="${d}" ${locked ? 'disabled' : ''} class="w-7 h-8 rounded-lg bg-slate-100 hover:bg-slate-200 text-slate-700 font-bold text-sm flex items-center justify-center transition disabled:opacity-40">−</button>
+            <input type="number" min="0" max="99" value="${val}" data-pday="${d}" ${locked ? 'disabled' : ''} class="cell-input w-full h-8 text-center text-sm font-bold rounded-lg border border-slate-200 bg-white focus:outline-none focus:ring-2 focus:ring-brand-500/40 disabled:bg-slate-50" />
+            <button data-step="1" data-day="${d}" ${locked ? 'disabled' : ''} class="w-7 h-8 rounded-lg bg-brand-100 hover:bg-brand-200 text-brand-800 font-bold text-sm flex items-center justify-center transition disabled:opacity-40">+</button>
+          </div>
+        </div>`;
+      }).join('');
+
+      document.getElementById('prodiViewTotal').textContent = String(sum);
+
+      if (!locked) {
+        grid.querySelectorAll('[data-pday]').forEach(inp => {
+          inp.addEventListener('input', (e) => {
+            const d = Number(e.target.dataset.pday);
+            prodiDraftCounts[d] = Math.max(0, Math.min(99, parseInt(e.target.value, 10) || 0));
+            updateProdiDraftTotal();
+          });
+        });
+
+        grid.querySelectorAll('[data-step]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            const d = Number(btn.dataset.day);
+            const step = Number(btn.dataset.step);
+            prodiDraftCounts[d] = Math.max(0, Math.min(99, (prodiDraftCounts[d] || 0) + step));
+            renderProdiDaysGrid(false);
+          });
+        });
+      }
+    }
+
+    function updateProdiDraftTotal() {
+      const days = getDaysInMonth();
+      let sum = 0;
+      for (let d = 1; d <= days; d++) sum += Number(prodiDraftCounts[d] || 0);
+      document.getElementById('prodiViewTotal').textContent = String(sum);
+    }
+
+    function saveProdiSubmission() {
+      const period = getPeriodKey();
+      if (isPeriodLocked(period) && state.authMode !== 'admin') {
+        showToast('Periode bulan ini sudah dikunci oleh Super Admin.', 'error');
+        return;
+      }
+      const days = getDaysInMonth();
+      const prodi = PRODI_LIST.find(p => p.id === state.activeProdiId);
+      const entry = ensurePeriod(period)[prodi.id];
+      const actor = document.getElementById('prodiSenderName').value.trim() || `Koordinator ${prodi.name}`;
+      const note = document.getElementById('prodiNoteInput').value.trim();
+
+      const oldTotal = getProdiRowTotal(period, prodi.id);
+      const changedDays = [];
+      let newTotal = 0;
+      for (let d = 1; d <= days; d++) {
+        const oldV = Number(entry.counts[d] || 0);
+        const newV = Number(prodiDraftCounts[d] || 0);
+        newTotal += newV;
+        if (oldV !== newV) changedDays.push(`${d}(${oldV}→${newV})`);
+      }
+
+      if (changedDays.length === 0 && entry.updatedBy === actor && entry.note === note) {
+        showToast('Tidak ada perubahan angka untuk disimpan.', 'info');
+        return;
+      }
+
+      entry.counts = { ...prodiDraftCounts };
+      entry.updatedBy = actor;
+      entry.note = note;
+      entry.updatedAt = new Date().toISOString();
+
+      const summary = changedDays.length > 0
+        ? (changedDays.length <= 5 ? `Update tgl: ${changedDays.join(', ')}` : `Update ${changedDays.length} tanggal (${oldTotal} → ${newTotal} porsi)`)
+        : 'Memperbarui catatan / pengisi';
+
+      const logObj = {
+        id: `log-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`,
+        period,
+        prodiId: prodi.id,
+        prodiName: prodi.name,
+        actor,
+        role: state.authMode === 'admin' ? 'Admin' : 'Prodi',
+        summary,
+        delta: newTotal - oldTotal,
+        totalAfter: newTotal,
+        note,
+        createdAt: entry.updatedAt,
+      };
+      state.logs.unshift(logObj);
+      if (state.authMode !== 'admin') state.unreadLogs += 1;
+      state.isDemoSeeded = false;
+      saveLocalState();
+      cloudUpsertEntry(period, prodi.id, entry, logObj);
+
+      document.getElementById('prodiLastSavedText').textContent = `Tersimpan & terkirim: ${formatDateTime(entry.updatedAt)}`;
+      showToast(`Data ${prodi.name} berhasil disimpan (${newTotal} porsi) dan dikirim ke Super Admin!`);
+    }
+
+    // =========================================================================
+    // EXPORTS: CSV & PDF (ARIAL FONT, EXACT DRAFT FORMAT)
+    // =========================================================================
+    function exportCSV() {
+      const period = getPeriodKey();
+      const days = getDaysInMonth();
+      const pData = ensurePeriod(period);
+
+      const header1 = ['NO', 'RUANG', ...Array.from({ length: days }, (_, i) => `${i + 1} (M)`), 'TOTAL'];
+      const rows = [
+        ['DAFTAR PERMINTAAN MAKAN PPDS'],
+        ['RSUD. Dr. SAIFUL ANWAR PROV. JATIM'],
+        [`BULAN ${MONTH_NAMES[state.month].toUpperCase()} ${state.year}`],
+        [],
+        header1,
+      ];
+
+      const colTotals = Array(days).fill(0);
+      let grandTotal = 0;
+
+      PRODI_LIST.forEach(p => {
+        let sum = 0;
+        const vals = Array.from({ length: days }, (_, i) => {
+          const v = Number(pData[p.id].counts[i + 1] || 0);
+          sum += v;
+          colTotals[i] += v;
+          return v;
+        });
+        grandTotal += sum;
+        rows.push([p.id, p.name, ...vals, sum]);
+      });
+
+      rows.push(['', 'JUMLAH :', ...colTotals, grandTotal]);
+      rows.push(['', 'JUMLAH PERTANGGAL', grandTotal]);
+      rows.push([]);
+      rows.push(['', '', '', state.signer.jabatan]);
+      rows.push(['', '', '', state.signer.nama]);
+      rows.push(['', '', '', state.signer.pangkat]);
+      rows.push(['', '', '', state.signer.nip]);
+
+      const csv = '\uFEFF' + rows.map(r => r.map(c => `"${String(c ?? '').replace(/"/g, '""')}"`).join(',')).join('\r\n');
+      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement('a');
+      a.href = url;
+      a.download = `MAMIN_PPDS_RSSA_${MONTH_NAMES[state.month]}_${state.year}.csv`;
+      document.body.appendChild(a);
+      a.click();
+      a.remove();
+      URL.revokeObjectURL(url);
+      showToast('File Excel/CSV berhasil diunduh!');
+    }
+
+    function exportPDF() {
+      if (typeof html2pdf === 'undefined') {
+        showToast('Library PDF belum selesai dimuat. Coba lagi sebentar.', 'error');
+        return;
+      }
+      const period = getPeriodKey();
+      const days = getDaysInMonth();
+      const pData = ensurePeriod(period);
+
+      const colTotals = Array(days).fill(0);
+      let grandTotal = 0;
+
+      const dayNums = Array.from({ length: days }, (_, i) => `<th style="font-size:8px;padding:2px 1px;width:22px;">${i + 1}</th>`).join('');
+      const dayMs = Array.from({ length: days }, () => `<th style="font-size:7px;padding:1px;">M</th>`).join('');
+
+      const bodyRows = PRODI_LIST.map(p => {
+        let sum = 0;
+        const tds = Array.from({ length: days }, (_, i) => {
+          const v = Number(pData[p.id].counts[i + 1] || 0);
+          sum += v;
+          colTotals[i] += v;
+          return `<td style="text-align:center;font-size:8px;padding:3px 1px;">${v > 0 ? v : ''}</td>`;
+        }).join('');
+        grandTotal += sum;
+        return `<tr>
+          <td style="text-align:center;font-size:8px;padding:3px 2px;">${p.id}</td>
+          <td style="font-size:8px;font-weight:bold;padding:3px 4px;white-space:nowrap;">${escapeHtml(p.name)}</td>
+          ${tds}
+          <td style="text-align:center;font-size:8px;font-weight:bold;padding:3px 2px;">${sum}</td>
+        </tr>`;
+      }).join('');
+
+      const totalTds = colTotals.map(t => `<td style="text-align:center;font-size:8px;font-weight:bold;padding:3px 1px;">${t}</td>`).join('');
+
+      const host = document.getElementById('pdfRenderHost');
+      host.innerHTML = `<div id="pdfDocContent" class="pdf-template" style="width:1050px;padding:18px 20px;box-sizing:border-box;">
+        <div style="text-align:center;margin-bottom:10px;line-height:1.3;">
+          <div style="font-size:12px;font-weight:bold;">DAFTAR PERMINTAAN MAKAN PPDS</div>
+          <div style="font-size:11px;font-weight:bold;">RSUD. Dr. SAIFUL ANWAR PROV. JATIM</div>
+          <div style="font-size:11px;font-weight:bold;">BULAN ${MONTH_NAMES[state.month].toUpperCase()} ${state.year}</div>
+        </div>
+        <table>
+          <thead>
+            <tr>
+              <th rowspan="3" style="font-size:8px;padding:3px;width:24px;">NO</th>
+              <th rowspan="3" style="font-size:8px;padding:3px 6px;width:185px;text-align:left;">RUANG</th>
+              <th colspan="${days}" style="font-size:8px;padding:2px;">TANGGAL</th>
+              <th rowspan="3" style="font-size:8px;padding:3px;width:38px;">TOTAL</th>
+            </tr>
+            <tr>${dayNums}</tr>
+            <tr>${dayMs}</tr>
+          </thead>
+          <tbody>
+            ${bodyRows}
+            <tr>
+              <td colspan="2" style="text-align:right;font-size:8px;font-weight:bold;padding:3px 6px;">JUMLAH :</td>
+              ${totalTds}
+              <td style="text-align:center;font-size:8px;font-weight:bold;padding:3px 2px;">${grandTotal}</td>
+            </tr>
+            <tr>
+              <td colspan="2" style="text-align:right;font-size:8px;font-weight:bold;padding:3px 6px;">JUMLAH PERTANGGAL</td>
+              <td colspan="${days}" style="text-align:center;font-size:9px;font-weight:bold;padding:3px;">${grandTotal}</td>
+              <td></td>
+            </tr>
+          </tbody>
+        </table>
+        <div class="signer-block" style="display:flex;justify-content:flex-end;margin-top:22px;padding-right:40px;">
+          <div style="text-align:center;font-size:10px;line-height:1.4;">
+            <div>${escapeHtml(state.signer.jabatan)}</div>
+            <div style="height:52px;"></div>
+            <div style="font-weight:bold;text-decoration:underline;">${escapeHtml(state.signer.nama)}</div>
+            <div>${escapeHtml(state.signer.pangkat)}</div>
+            <div>${escapeHtml(state.signer.nip)}</div>
+          </div>
+        </div>
+      </div>`;
+
+      const el = document.getElementById('pdfDocContent');
+      showToast('Menyiapkan dokumen PDF A4 Landscape...', 'info');
+      html2pdf()
+        .set({
+          margin: [8, 6, 8, 6],
+          filename: `MAMIN_PPDS_RSSA_${MONTH_NAMES[state.month]}_${state.year}.pdf`,
+          image: { type: 'jpeg', quality: 0.98 },
+          html2canvas: { scale: 2, useCORS: true, windowWidth: 1120 },
+          jsPDF: { unit: 'mm', format: 'a4', orientation: 'landscape' },
+          pagebreak: { mode: ['avoid-all', 'css'] },
+        })
+        .from(el)
+        .save()
+        .then(() => { host.innerHTML = ''; showToast('PDF berhasil diunduh!'); })
+        .catch(() => { host.innerHTML = ''; showToast('Gagal mengekspor PDF', 'error'); });
+    }
+
+    // =========================================================================
+    // MODALS
+    // =========================================================================
+    function openRoleModal() {
+      if (state.authMode !== 'admin' || !state.adminAuthenticated) return;
+      const modal = document.getElementById('roleModal');
+      const list = document.getElementById('roleProdiList');
+      list.innerHTML = PRODI_LIST.map(p => `
+        <button data-pick-prodi="${p.id}" class="w-full text-left px-3 py-2 rounded-xl border border-slate-200 hover:border-brand-400 hover:bg-brand-50 transition flex items-center justify-between text-xs font-semibold text-slate-800">
+          <span>${p.id}. ${escapeHtml(p.name)}</span>
+          <i data-lucide="chevron-right" class="w-4 h-4 text-slate-400"></i>
+        </button>
+      `).join('');
+      list.querySelectorAll('[data-pick-prodi]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeView = 'prodi';
+          state.activeProdiId = Number(btn.dataset.pickProdi);
+          modal.classList.add('hidden');
+          modal.classList.remove('flex');
+          renderAll();
+        });
+      });
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    function openSettingsModal() {
+      if (state.authMode !== 'admin' || !state.adminAuthenticated) return;
+      document.getElementById('newAdminPasswordInput').value = '';
+      document.getElementById('publicBaseUrlInput').value = state.publicBaseUrl || '';
+      document.getElementById('supabaseUrlInput').value = supabaseCfg.url || '';
+      document.getElementById('supabaseKeyInput').value = supabaseCfg.key || '';
+      document.getElementById('signerJabatanInput').value = state.signer.jabatan;
+      document.getElementById('signerNamaInput').value = state.signer.nama;
+      document.getElementById('signerPangkatInput').value = state.signer.pangkat;
+      document.getElementById('signerNipInput').value = state.signer.nip;
+      const modal = document.getElementById('settingsModal');
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      if (window.lucide) lucide.createIcons();
+    }
+
+    // =========================================================================
+    // EVENT BINDINGS
+    // =========================================================================
+    function handleAdminLogin() {
+      const val = document.getElementById('adminLoginPassword').value;
+      const err = document.getElementById('adminLoginError');
+      if (val === state.adminPassword) {
+        err.classList.add('hidden');
+        state.adminAuthenticated = true;
+        state.authMode = 'admin';
+        state.activeView = 'admin';
+        document.getElementById('adminLoginPassword').value = '';
+        renderAll();
+        showToast('Berhasil masuk sebagai Super Admin.');
+      } else {
+        err.textContent = 'Password Super Admin salah. Silakan coba lagi.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function handleProdiPinLogin() {
+      const cameFromManualLogin = !new URLSearchParams(window.location.search).get('token');
+      if (cameFromManualLogin) {
+        state.activeProdiId = Number(document.getElementById('pinGateProdiSelect').value);
+      }
+      const inputPin = document.getElementById('prodiPinInput').value.trim();
+      const expectedPin = state.prodiAccess[state.activeProdiId]?.pin;
+      const err = document.getElementById('prodiPinError');
+
+      if (inputPin && inputPin === expectedPin) {
+        err.classList.add('hidden');
+        state.authMode = 'prodi_locked';
+        renderAll();
+        showToast('PIN terverifikasi. Selamat datang!');
+      } else {
+        err.textContent = 'PIN prodi salah. Hubungi Admin Diklit jika lupa PIN.';
+        err.classList.remove('hidden');
+      }
+    }
+
+    function bindEvents() {
+      // Login Gate
+      document.getElementById('btnAdminLoginSubmit').addEventListener('click', handleAdminLogin);
+      document.getElementById('adminLoginPassword').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleAdminLogin();
+      });
+      document.getElementById('btnToggleAdminPwd').addEventListener('click', () => {
+        const inp = document.getElementById('adminLoginPassword');
+        inp.type = inp.type === 'password' ? 'text' : 'password';
+      });
+      document.getElementById('btnOpenProdiGateFromLogin').addEventListener('click', () => {
+        state.authMode = 'prodi_pin';
+        renderAll();
+      });
+
+      // Prodi PIN Gate
+      document.getElementById('btnProdiPinSubmit').addEventListener('click', handleProdiPinLogin);
+      document.getElementById('prodiPinInput').addEventListener('keydown', (e) => {
+        if (e.key === 'Enter') handleProdiPinLogin();
+      });
+      document.getElementById('btnBackToAdminLogin').addEventListener('click', () => {
+        state.authMode = 'login';
+        renderAll();
+      });
+
+      // Logout
+      document.getElementById('btnLogout').addEventListener('click', () => {
+        state.adminAuthenticated = false;
+        state.authMode = 'login';
+        state.activeView = 'admin';
+        renderAll();
+        showToast('Anda telah keluar dari Super Admin.');
+      });
+
+      // Month navigation
+      document.getElementById('selectMonth').addEventListener('change', (e) => {
+        state.month = Number(e.target.value);
+        if (isCloudEnabled()) cloudFetchAll(getPeriodKey()).then(renderAll);
+        else renderAll();
+      });
+      document.getElementById('selectYear').addEventListener('change', (e) => {
+        state.year = Number(e.target.value);
+        if (isCloudEnabled()) cloudFetchAll(getPeriodKey()).then(renderAll);
+        else renderAll();
+      });
+      document.getElementById('btnPrevMonth').addEventListener('click', () => {
+        state.month -= 1;
+        if (state.month < 0) { state.month = 11; state.year -= 1; }
+        if (isCloudEnabled()) cloudFetchAll(getPeriodKey()).then(renderAll);
+        else renderAll();
+      });
+      document.getElementById('btnNextMonth').addEventListener('click', () => {
+        state.month += 1;
+        if (state.month > 11) { state.month = 0; state.year += 1; }
+        if (isCloudEnabled()) cloudFetchAll(getPeriodKey()).then(renderAll);
+        else renderAll();
+      });
+
+      // Lock/Unlock Period
+      document.getElementById('btnToggleLockPeriod').addEventListener('click', () => {
+        const period = getPeriodKey();
+        state.lockedPeriods[period] = !state.lockedPeriods[period];
+        saveLocalState();
+        cloudSyncSetting('locked_periods', state.lockedPeriods);
+        renderLockPeriodButton();
+        renderKPIs();
+        showToast(state.lockedPeriods[period]
+          ? `Periode ${MONTH_NAMES[state.month]} ${state.year} dikunci (cut-off). Prodi hanya bisa melihat.`
+          : `Periode ${MONTH_NAMES[state.month]} ${state.year} dibuka kembali untuk pengisian prodi.`);
+      });
+
+      // Tabs
+      document.querySelectorAll('.admin-tab').forEach(btn => {
+        btn.addEventListener('click', () => {
+          state.activeTab = btn.dataset.tab;
+          if (state.activeTab === 'log') {
+            state.unreadLogs = 0;
+            saveLocalState();
+          }
+          renderActiveTab();
+        });
+      });
+
+      // Access controls in Share Tab
+      document.getElementById('toggleRequirePin').addEventListener('change', (e) => {
+        state.requirePinOnLink = e.target.checked;
+        saveLocalState();
+        cloudSyncSetting('security', {
+          adminPassword: state.adminPassword,
+          requirePinOnLink: state.requirePinOnLink,
+          publicBaseUrl: state.publicBaseUrl,
+        });
+        renderShareGrid();
+        showToast(state.requirePinOnLink ? 'Verifikasi PIN diaktifkan untuk link prodi.' : 'Link prodi dapat dibuka langsung tanpa PIN (hanya pakai token).');
+      });
+
+      document.getElementById('btnRegenerateAllTokens').addEventListener('click', () => {
+        state.prodiAccess = {};
+        PRODI_LIST.forEach(p => {
+          state.prodiAccess[p.id] = {
+            token: `p${String(p.id).padStart(2, '0')}-${generateToken(10)}`,
+            pin: generatePin(4),
+          };
+        });
+        saveLocalState();
+        cloudSyncAccess(null);
+        renderShareGrid();
+        showToast('Seluruh 17 token & PIN berhasil dibuat ulang. Semua link lama otomatis tidak berlaku.');
+      });
+
+      document.getElementById('btnCopyAllWA').addEventListener('click', () => {
+        const period = getPeriodKey();
+        const lines = PRODI_LIST.map(p => {
+          const pinInfo = state.requirePinOnLink ? ` | PIN: ${state.prodiAccess[p.id].pin}` : '';
+          return `${p.id}. ${p.name}${pinInfo}\n${buildProdiShareUrl(p.id, period)}`;
+        });
+        const text = `Daftar Link Token MAMIN PPDS — Bulan ${MONTH_NAMES[state.month]} ${state.year}\nRSUD Dr. Saiful Anwar Prov. Jatim\n\n` + lines.join('\n\n');
+        copyText(text, 'Semua 17 link token + PIN disalin!');
+      });
+
+      // Search & filters
+      document.getElementById('searchProdiInput').addEventListener('input', (e) => {
+        state.searchQuery = e.target.value;
+        renderMatrixTable();
+      });
+      document.getElementById('filterStatusSelect').addEventListener('change', (e) => {
+        state.statusFilter = e.target.value;
+        renderMatrixTable();
+      });
+      document.getElementById('filterLogProdi').addEventListener('change', (e) => {
+        state.logProdiFilter = e.target.value;
+        renderActivityLog();
+      });
+      document.getElementById('btnMarkLogsRead').addEventListener('click', () => {
+        state.unreadLogs = 0;
+        saveLocalState();
+        renderActiveTab();
+        showToast('Semua log ditandai sudah dibaca.');
+      });
+
+      // Exports & Sync
+      document.getElementById('btnExportCSV').addEventListener('click', exportCSV);
+      document.getElementById('btnExportPDF').addEventListener('click', exportPDF);
+      document.getElementById('btnRefreshCloud').addEventListener('click', async () => {
+        const ok = await cloudFetchAll(getPeriodKey());
+        if (ok) { renderAll(); showToast('Data berhasil disinkronkan dari Supabase!'); }
+      });
+
+      // Demo Banner actions
+      document.getElementById('btnResetZero').addEventListener('click', () => {
+        const period = getPeriodKey();
+        state.data[period] = {};
+        ensurePeriod(period);
+        state.logs = state.logs.filter(l => l.period !== period);
+        state.unreadLogs = 0;
+        state.isDemoSeeded = false;
+        saveLocalState();
+        renderAll();
+        showToast(`Data bulan ${MONTH_NAMES[state.month]} ${state.year} dikosongkan ke 0.`);
+      });
+      document.getElementById('btnSetupSupabaseQuick').addEventListener('click', openSettingsModal);
+
+      // Prodi view actions
+      document.getElementById('btnQuickFillAll').addEventListener('click', () => {
+        const v = Math.max(0, Math.min(99, parseInt(document.getElementById('quickFillVal').value, 10) || 0));
+        const days = getDaysInMonth();
+        for (let d = 1; d <= days; d++) prodiDraftCounts[d] = v;
+        renderProdiDaysGrid(false);
+      });
+      document.getElementById('btnQuickFillWeekdays').addEventListener('click', () => {
+        const v = Math.max(0, Math.min(99, parseInt(document.getElementById('quickFillVal').value, 10) || 0));
+        const days = getDaysInMonth();
+        for (let d = 1; d <= days; d++) {
+          if (!isWeekend(state.year, state.month, d)) prodiDraftCounts[d] = v;
+        }
+        renderProdiDaysGrid(false);
+      });
+      document.getElementById('btnQuickFillWeekends').addEventListener('click', () => {
+        const v = Math.max(0, Math.min(99, parseInt(document.getElementById('quickFillVal').value, 10) || 0));
+        const days = getDaysInMonth();
+        for (let d = 1; d <= days; d++) {
+          if (isWeekend(state.year, state.month, d)) prodiDraftCounts[d] = v;
+        }
+        renderProdiDaysGrid(false);
+      });
+      document.getElementById('btnProdiClear').addEventListener('click', () => {
+        const days = getDaysInMonth();
+        for (let d = 1; d <= days; d++) prodiDraftCounts[d] = 0;
+        renderProdiDaysGrid(false);
+      });
+      document.getElementById('btnProdiSave').addEventListener('click', saveProdiSubmission);
+      document.getElementById('btnBackToAdmin').addEventListener('click', () => {
+        if (state.authMode === 'admin' && state.adminAuthenticated) {
+          state.activeView = 'admin';
+          renderAll();
+        }
+      });
+
+      // Role modal
+      document.getElementById('btnRoleBadge').addEventListener('click', openRoleModal);
+      document.getElementById('btnCloseRoleModal').addEventListener('click', () => {
+        const m = document.getElementById('roleModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('btnSwitchToAdmin').addEventListener('click', () => {
+        state.activeView = 'admin';
+        const m = document.getElementById('roleModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+        renderAll();
+      });
+
+      // Settings modal
+      document.getElementById('btnOpenSettings').addEventListener('click', openSettingsModal);
+      document.getElementById('btnCloseSettings').addEventListener('click', () => {
+        const m = document.getElementById('settingsModal');
+        m.classList.add('hidden');
+        m.classList.remove('flex');
+      });
+      document.getElementById('btnSaveSecurity').addEventListener('click', () => {
+        const newPwd = document.getElementById('newAdminPasswordInput').value.trim();
+        const baseUrl = document.getElementById('publicBaseUrlInput').value.trim();
+        if (newPwd) {
+          if (newPwd.length < 6) {
+            showToast('Password Super Admin minimal 6 karakter.', 'error');
+            return;
+          }
+          state.adminPassword = newPwd;
+        }
+        state.publicBaseUrl = baseUrl;
+        saveLocalState();
+        cloudSyncSetting('security', {
+          adminPassword: state.adminPassword,
+          requirePinOnLink: state.requirePinOnLink,
+          publicBaseUrl: state.publicBaseUrl,
+        });
+        document.getElementById('newAdminPasswordInput').value = '';
+        if (state.activeTab === 'share') renderShareGrid();
+        showToast('Pengaturan keamanan & URL hosting disimpan!');
+      });
+      document.getElementById('btnSaveSupabase').addEventListener('click', async () => {
+        const url = document.getElementById('supabaseUrlInput').value.trim();
+        const key = document.getElementById('supabaseKeyInput').value.trim();
+        if (!url.startsWith('https://') || !key) {
+          showToast('URL (https://) dan Anon Key Supabase wajib diisi.', 'error');
+          return;
+        }
+        supabaseCfg = { url, key };
+        safeSetStorage(SUPABASE_KEY, JSON.stringify(supabaseCfg));
+        updateCloudUI();
+        const ok = await cloudFetchAll(getPeriodKey());
+        if (ok) {
+          await cloudSyncAccess(null);
+          renderAll();
+          showToast('Supabase terhubung dan data tersinkronisasi!');
+        }
+      });
+      document.getElementById('btnDisconnectSupabase').addEventListener('click', () => {
+        supabaseCfg = { url: '', key: '' };
+        safeSetStorage(SUPABASE_KEY, JSON.stringify(supabaseCfg));
+        updateCloudUI();
+        showToast('Koneksi cloud diputuskan. Kembali ke mode lokal.');
+      });
+      document.getElementById('btnCopySQL').addEventListener('click', () => {
+        copyText(document.getElementById('sqlSchemaCode').textContent, 'SQL Schema v2 disalin! Tempel di Supabase SQL Editor.');
+      });
+      document.getElementById('btnSaveSigner').addEventListener('click', () => {
+        state.signer = {
+          jabatan: document.getElementById('signerJabatanInput').value.trim() || DEFAULT_SIGNER.jabatan,
+          nama: document.getElementById('signerNamaInput').value.trim() || DEFAULT_SIGNER.nama,
+          pangkat: document.getElementById('signerPangkatInput').value.trim() || DEFAULT_SIGNER.pangkat,
+          nip: document.getElementById('signerNipInput').value.trim() || DEFAULT_SIGNER.nip,
+        };
+        saveLocalState();
+        cloudSyncSetting('signer', state.signer);
+        renderSignerPreview();
+        showToast('Data penandatangan berhasil diperbarui.');
+      });
+
+      // JSON Backup / Restore
+      document.getElementById('btnExportJSON').addEventListener('click', () => {
+        const payload = JSON.stringify({
+          data: state.data,
+          logs: state.logs,
+          signer: state.signer,
+          prodiAccess: state.prodiAccess,
+          lockedPeriods: state.lockedPeriods,
+          adminPassword: state.adminPassword,
+          requirePinOnLink: state.requirePinOnLink,
+          publicBaseUrl: state.publicBaseUrl,
+        }, null, 2);
+        const blob = new Blob([payload], { type: 'application/json' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = `backup_mamin_ppds_${getPeriodKey()}.json`;
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Backup JSON berhasil diunduh.');
+      });
+      document.getElementById('importJsonInput').addEventListener('change', (e) => {
+        const file = e.target.files?.[0];
+        if (!file) return;
+        const reader = new FileReader();
+        reader.onload = () => {
+          try {
+            const parsed = JSON.parse(String(reader.result));
+            if (parsed.data) state.data = parsed.data;
+            if (Array.isArray(parsed.logs)) state.logs = parsed.logs;
+            if (parsed.signer) state.signer = { ...DEFAULT_SIGNER, ...parsed.signer };
+            if (parsed.prodiAccess) state.prodiAccess = { ...state.prodiAccess, ...parsed.prodiAccess };
+            if (parsed.lockedPeriods) state.lockedPeriods = parsed.lockedPeriods;
+            if (parsed.adminPassword) state.adminPassword = parsed.adminPassword;
+            if (typeof parsed.requirePinOnLink === 'boolean') state.requirePinOnLink = parsed.requirePinOnLink;
+            if (parsed.publicBaseUrl) state.publicBaseUrl = parsed.publicBaseUrl;
+            saveLocalState();
+            renderAll();
+            showToast('Backup JSON berhasil dipulihkan!');
+          } catch (err) {
+            showToast('File JSON tidak valid.', 'error');
+          }
+        };
+        reader.readAsText(file);
+        e.target.value = '';
+      });
+    }
+
+    // =========================================================================
+    // BOOTSTRAP
+    // =========================================================================
+    async function init() {
+      loadLocalState();
+      populateSelectors();
+      if (isCloudEnabled()) {
+        await cloudFetchAll(getPeriodKey());
+      }
+      parseUrlParams();
+      bindEvents();
+      renderAll();
+    }
+
+    window.addEventListener('DOMContentLoaded', init);
+  </script>
+</body>
+</html>
