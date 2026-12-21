@@ -992,13 +992,21 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
       return Boolean(supabaseCfg.url && supabaseCfg.key && supabaseCfg.url.startsWith('https://'));
     }
 
-    function supabaseHeaders() {
-      return {
+    function supabaseHeaders(isWrite = false) {
+      const key = (supabaseCfg.key || '').trim();
+      const headers = {
         'Content-Type': 'application/json',
-        'apikey': supabaseCfg.key,
-        'Authorization': `Bearer ${supabaseCfg.key}`,
-        'Prefer': 'return=representation,resolution=merge-duplicates',
+        'apikey': key,
       };
+      // Only attach Authorization: Bearer for legacy JWT keys (eyJ...)
+      // New Supabase publishable keys (sb_publishable_...) must NOT be sent as Bearer JWT
+      if (key.startsWith('eyJ')) {
+        headers['Authorization'] = `Bearer ${key}`;
+      }
+      if (isWrite) {
+        headers['Prefer'] = 'return=representation,resolution=merge-duplicates';
+      }
+      return headers;
     }
 
     async function cloudFetchAll(period) {
@@ -1011,7 +1019,10 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
           fetch(`${base}/rest/v1/mamin_access`, { headers: supabaseHeaders() }),
           fetch(`${base}/rest/v1/mamin_settings`, { headers: supabaseHeaders() }),
         ]);
-        if (!resEntries.ok) throw new Error('Gagal membaca mamin_entries');
+        if (!resEntries.ok) {
+          const errBody = await resEntries.text().catch(() => '');
+          throw new Error(`HTTP ${resEntries.status} pada mamin_entries${errBody ? ': ' + errBody.slice(0, 140) : ''}`);
+        }
         const entries = await resEntries.json();
         ensurePeriod(period);
         entries.forEach(row => {
@@ -1078,7 +1089,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         const base = supabaseCfg.url.replace(/\/+$/, '');
         await fetch(`${base}/rest/v1/mamin_entries`, {
           method: 'POST',
-          headers: supabaseHeaders(),
+          headers: supabaseHeaders(true),
           body: JSON.stringify({
             id: `${period}_${prodiId}`,
             period,
@@ -1125,7 +1136,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         }));
         await fetch(`${base}/rest/v1/mamin_access`, {
           method: 'POST',
-          headers: supabaseHeaders(),
+          headers: supabaseHeaders(true),
           body: JSON.stringify(payload),
         });
       } catch (err) {}
@@ -1137,7 +1148,7 @@ create policy "Allow anon settings" on mamin_settings for all using (true) with 
         const base = supabaseCfg.url.replace(/\/+$/, '');
         await fetch(`${base}/rest/v1/mamin_settings`, {
           method: 'POST',
-          headers: supabaseHeaders(),
+          headers: supabaseHeaders(true),
           body: JSON.stringify({
             id: settingId,
             value: valueObj,
